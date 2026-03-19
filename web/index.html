@@ -1,20 +1,1398 @@
 <!DOCTYPE html>
-<html lang="zh-CN" id="html">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>
-    <meta name="keywords" content="仓库管理系统, python开发">
-    <meta name="description" content="仓库管理系统, python开发">
-    <title>仓库管理系统演示</title>
-    <link rel="stylesheet" href="https://cdn.staticfile.org/ant-design-vue/3.2.20/antd.min.css">
-    <script src="https://cdn.staticfile.org/echarts/4.3.0/echarts.min.js"></script>
-    <script>
-    </script>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>农产品物流管理系统（全功能版）</title>
+    <!-- 引入Element Plus -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+    <!-- 引入Axios -->
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <!-- 引入ECharts（数据统计） -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background-color: #f5f5f5;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        .sidebar {
+            width: 220px;
+            background-color: #2e3b4e;
+            color: white;
+            padding: 20px 0;
+        }
+        .sidebar .logo {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            padding: 0 10px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 15px;
+        }
+        .sidebar .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sidebar .menu-item:hover {
+            background-color: #1f2d3d;
+        }
+        .sidebar .menu-item.active {
+            background-color: #007acc;
+        }
+        .main {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .page-title {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #333;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .form-item {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .form-item label {
+            display: inline-block;
+            width: 100px;
+            text-align: right;
+            margin-right: 10px;
+            font-weight: 500;
+        }
+        .form-item input, .form-item select, .form-item textarea {
+            padding: 8px;
+            width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .form-item textarea {
+            height: 100px;
+            resize: none;
+        }
+        .btn {
+            padding: 8px 20px;
+            background-color: #007acc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 110px;
+            margin-right: 10px;
+        }
+        .btn:hover {
+            background-color: #0066b3;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        .empty, .error {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+        .error {
+            color: red;
+        }
+        .stats-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .stats-card {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .stats-card .num {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007acc;
+            margin: 10px 0;
+        }
+        .stats-card .title {
+            color: #666;
+            font-size: 14px;
+        }
+        .chart-container {
+            height: 400px;
+            margin-top: 20px;
+        }
+        .search-bar {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .search-bar input {
+            padding: 8px;
+            width: 200px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .logistics-track {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .track-item {
+            display: flex;
+            margin-bottom: 15px;
+            position: relative;
+            padding-left: 20px;
+        }
+        .track-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #007acc;
+        }
+        .track-item::after {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 15px;
+            width: 2px;
+            height: calc(100% + 15px);
+            background: #ddd;
+        }
+        .track-item:last-child::after {
+            display: none;
+        }
+        .track-item .time {
+            color: #999;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+        .track-item .content {
+            font-weight: 500;
+        }
+        /* 登录注册样式 */
+        .login-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f5f5f5;
+        }
+        .login-card {
+            width: 450px;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+        .login-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .tab-item {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .tab-item.active {
+            color: #007acc;
+            border-bottom: 2px solid #007acc;
+        }
+        .login-form .form-item {
+            margin-bottom: 20px;
+        }
+        .login-form .form-item label {
+            width: 80px;
+        }
+        .login-form .form-item input, .login-form .form-item select {
+            width: 300px;
+        }
+        .login-btn {
+            margin-left: 80px;
+            width: 300px;
+        }
+        /* 退出登录按钮 */
+        .logout-btn {
+            padding: 6px 15px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 15px;
+        }
+        .logout-btn:hover {
+            background-color: #c82333;
+        }
+    </style>
 </head>
-
 <body>
-<div id="app"></div>
-<script type="module" src="/src/main.js"></script>
+<div id="app">
+    <!-- 登录注册页面 -->
+    <div class="login-container" v-if="!isLogin">
+        <div class="login-card">
+            <div class="login-tabs">
+                <div class="tab-item" :class="{active: loginTab === 'login'}" @click="loginTab = 'login'">登录</div>
+                <div class="tab-item" :class="{active: loginTab === 'register'}" @click="loginTab = 'register'">注册</div>
+            </div>
+
+            <!-- 登录表单 -->
+            <div class="login-form" v-if="loginTab === 'login'">
+                <div class="form-item">
+                    <label>用户名：</label>
+                    <input type="text" v-model="loginForm.username" placeholder="请输入用户名">
+                </div>
+                <div class="form-item">
+                    <label>密码：</label>
+                    <input type="password" v-model="loginForm.password" placeholder="请输入密码">
+                </div>
+                <div class="form-item">
+                    <label>角色：</label>
+                    <select v-model="loginForm.role">
+                        <option value="超级管理员">超级管理员</option>
+                        <option value="物流管理员">物流管理员</option>
+                        <option value="财务管理员">财务管理员</option>
+                        <option value="普通用户">普通用户</option>
+                    </select>
+                </div>
+                <button class="btn login-btn" @click="handleLogin">登录</button>
+            </div>
+
+            <!-- 注册表单 -->
+            <div class="login-form" v-if="loginTab === 'register'">
+                <div class="form-item">
+                    <label>用户名：</label>
+                    <input type="text" v-model="registerForm.username" placeholder="请输入用户名">
+                </div>
+                <div class="form-item">
+                    <label>密码：</label>
+                    <input type="password" v-model="registerForm.password" placeholder="请输入密码">
+                </div>
+                <div class="form-item">
+                    <label>确认密码：</label>
+                    <input type="password" v-model="registerForm.confirmPwd" placeholder="请确认密码">
+                </div>
+                <div class="form-item">
+                    <label>真实姓名：</label>
+                    <input type="text" v-model="registerForm.name" placeholder="请输入真实姓名">
+                </div>
+                <div class="form-item">
+                    <label>手机号：</label>
+                    <input type="text" v-model="registerForm.phone" placeholder="请输入手机号">
+                </div>
+                <div class="form-item">
+                    <label>角色：</label>
+                    <select v-model="registerForm.role">
+                        <option value="普通用户">普通用户</option>
+                    </select>
+                </div>
+                <button class="btn login-btn" @click="handleRegister">注册</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 原有系统主界面 -->
+    <div class="container" v-if="isLogin">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="logo">农产品物流管理系统</div>
+            <div class="menu-item" :class="{active: activeMenu === 'home'}" @click="changeMenu('home')">
+                <span>🏠</span> 首页
+            </div>
+            <div class="menu-item" :class="{active: activeMenu === 'product'}" @click="changeMenu('product')">
+                <span>🍎</span> 农产品管理
+            </div>
+            <div class="menu-item" :class="{active: activeMenu === 'order'}" @click="changeMenu('order')">
+                <span>📦</span> 订单管理
+            </div>
+            <div class="menu-item" :class="{active: activeMenu === 'logistics'}" @click="changeMenu('logistics')">
+                <span>🚚</span> 物流追踪
+            </div>
+            <div class="menu-item" :class="{active: activeMenu === 'user'}" @click="changeMenu('user')">
+                <span>👤</span> 用户管理
+            </div>
+            <div class="menu-item" :class="{active: activeMenu === 'stats'}" @click="changeMenu('stats')">
+                <span>📊</span> 数据统计
+            </div>
+            <div class="menu-item" :class="{active: activeMenu === 'system'}" @click="changeMenu('system')">
+                <span>⚙️</span> 系统设置
+            </div>
+            <div class="menu-item" :class="{active: activeMenu === 'log'}" @click="changeMenu('log')">
+                <span>📝</span> 操作日志
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main">
+            <div class="page-title">
+                <span>{{ pageTitle }}</span>
+                <span>
+                    <span v-if="role === '超级管理员'">当前角色：{{ role }} | 欢迎您，{{ username }}</span>
+                    <span v-else>当前角色：{{ role }} | 欢迎您，{{ username }}</span>
+                    <button class="logout-btn" @click="handleLogout">退出登录</button>
+                </span>
+            </div>
+
+            <!-- 首页 -->
+            <div v-if="activeMenu === 'home'" class="card">
+                <div class="stats-container">
+                    <div class="stats-card">
+                        <div class="title">农产品总数</div>
+                        <div class="num">{{ productList.length }}</div>
+                        <div class="title">个品类</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="title">订单总数</div>
+                        <div class="num">{{ orderList.length }}</div>
+                        <div class="title">笔交易</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="title">用户总数</div>
+                        <div class="num">{{ userList.length }}</div>
+                        <div class="title">位用户</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="title">今日订单</div>
+                        <div class="num">{{ todayOrderCount }}</div>
+                        <div class="title">笔</div>
+                    </div>
+                </div>
+
+                <div class="chart-container" id="homeChart"></div>
+
+                <div style="margin-top: 20px;">
+                    <h4>最近订单</h4>
+                    <el-table :data="orderList.slice(0,5)" border style="width: 100%; margin-top: 10px;">
+                        <el-table-column prop="order_no" label="订单号"></el-table-column>
+                        <el-table-column prop="product_name" label="农产品"></el-table-column>
+                        <el-table-column prop="total" label="金额（元）" width="100"></el-table-column>
+                        <el-table-column prop="status" label="状态" width="120"></el-table-column>
+                    </el-table>
+                </div>
+            </div>
+
+            <!-- 农产品管理 -->
+            <div v-if="activeMenu === 'product'" class="card">
+                <div class="search-bar">
+                    <input type="text" v-model="productSearch" placeholder="搜索农产品名称/产地" @input="searchProduct">
+                    <button class="btn" @click="resetProductForm">重置表单</button>
+                    <button class="btn btn-secondary" @click="exportProductData">导出数据</button>
+                </div>
+
+                <!-- 农产品添加表单 -->
+                <div class="form-item">
+                    <label>农产品名称：</label>
+                    <input type="text" v-model="productForm.name" placeholder="请输入农产品名称">
+                </div>
+                <div class="form-item">
+                    <label>品类：</label>
+                    <select v-model="productForm.category">
+                        <option value="果蔬类">果蔬类</option>
+                        <option value="粮油类">粮油类</option>
+                        <option value="禽蛋类">禽蛋类</option>
+                        <option value="水产类">水产类</option>
+                        <option value="干货类">干货类</option>
+                        <option value="其他类">其他类</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label>产地：</label>
+                    <input type="text" v-model="productForm.origin" placeholder="请输入产地">
+                </div>
+                <div class="form-item">
+                    <label>单价：</label>
+                    <input type="number" v-model="productForm.price" placeholder="请输入单价" step="0.01">
+                </div>
+                <div class="form-item">
+                    <label>库存：</label>
+                    <input type="number" v-model="productForm.stock" placeholder="请输入库存">
+                </div>
+                <div class="form-item">
+                    <label>状态：</label>
+                    <select v-model="productForm.status">
+                        <option value="上架">上架</option>
+                        <option value="下架">下架</option>
+                        <option value="缺货">缺货</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label>备注：</label>
+                    <textarea v-model="productForm.remark" placeholder="请输入农产品备注信息"></textarea>
+                </div>
+                <button class="btn" @click="submitProduct">提交</button>
+                <button class="btn btn-secondary" @click="resetProductForm">重置</button>
+
+                <!-- 农产品列表 -->
+                <el-table :data="filteredProductList" border style="width: 100%; margin-top: 20px;">
+                    <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                    <el-table-column prop="name" label="农产品名称"></el-table-column>
+                    <el-table-column prop="category" label="品类" width="120"></el-table-column>
+                    <el-table-column prop="origin" label="产地"></el-table-column>
+                    <el-table-column prop="price" label="单价（元）" width="120"></el-table-column>
+                    <el-table-column prop="stock" label="库存" width="100"></el-table-column>
+                    <el-table-column prop="status" label="状态" width="100">
+                        <template #default="scope">
+                            <el-tag v-if="scope.row.status === '上架'" type="success">{{ scope.row.status }}</el-tag>
+                            <el-tag v-if="scope.row.status === '下架'" type="warning">{{ scope.row.status }}</el-tag>
+                            <el-tag v-if="scope.row.status === '缺货'" type="danger">{{ scope.row.status }}</el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="create_time" label="添加时间" width="180">
+                        <template #default="scope">
+                            {{ scope.row.create_time || new Date().toLocaleString() }}
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="操作" width="200">
+                        <template #default="scope">
+                            <el-button size="small" type="primary" @click="editProduct(scope.row)">编辑</el-button>
+                            <el-button size="small" type="danger" @click="deleteProduct(scope.row.id)">删除</el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </div>
+
+            <!-- 订单管理 -->
+            <div v-if="activeMenu === 'order'" class="card">
+                <div class="search-bar">
+                    <input type="text" v-model="orderSearch" placeholder="搜索订单号/收货人" @input="searchOrder">
+                    <select v-model="orderStatusFilter" @change="filterOrderByStatus">
+                        <option value="">全部状态</option>
+                        <option value="待付款">待付款</option>
+                        <option value="待发货">待发货</option>
+                        <option value="已发货">已发货</option>
+                        <option value="已签收">已签收</option>
+                        <option value="已取消">已取消</option>
+                    </select>
+                    <button class="btn btn-secondary" @click="exportOrderData">导出订单</button>
+                </div>
+
+                <!-- 订单添加表单 -->
+                <div class="form-item">
+                    <label>订单号：</label>
+                    <input type="text" v-model="orderForm.order_no" placeholder="自动生成，无需输入" readonly>
+                </div>
+                <div class="form-item">
+                    <label>选择农产品：</label>
+                    <select v-model="orderForm.product_id" @change="changeOrderProduct">
+                        <option value="">请选择农产品</option>
+                        <option v-for="item in productList" :value="item.id" :key="item.id">{{ item.name }}</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label>数量：</label>
+                    <input type="number" v-model="orderForm.quantity" placeholder="请输入购买数量" @change="calcOrderTotal">
+                </div>
+                <div class="form-item">
+                    <label>单价：</label>
+                    <input type="number" v-model="orderForm.price" placeholder="自动填充" readonly>
+                </div>
+                <div class="form-item">
+                    <label>总价：</label>
+                    <input type="number" v-model="orderForm.total" placeholder="自动计算" readonly>
+                </div>
+                <div class="form-item">
+                    <label>收货人：</label>
+                    <input type="text" v-model="orderForm.receiver" placeholder="请输入收货人姓名">
+                </div>
+                <div class="form-item">
+                    <label>手机号：</label>
+                    <input type="text" v-model="orderForm.phone" placeholder="请输入收货人手机号">
+                </div>
+                <div class="form-item">
+                    <label>收货地址：</label>
+                    <textarea v-model="orderForm.address" placeholder="请输入详细收货地址"></textarea>
+                </div>
+                <div class="form-item">
+                    <label>订单状态：</label>
+                    <select v-model="orderForm.status">
+                        <option value="待付款">待付款</option>
+                        <option value="待发货">待发货</option>
+                        <option value="已发货">已发货</option>
+                        <option value="已签收">已签收</option>
+                        <option value="已取消">已取消</option>
+                    </select>
+                </div>
+                <button class="btn" @click="submitOrder">创建订单</button>
+                <button class="btn btn-secondary" @click="resetOrderForm">重置</button>
+
+                <!-- 订单列表 -->
+                <el-table :data="filteredOrderList" border style="width: 100%; margin-top: 20px;">
+                    <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                    <el-table-column prop="order_no" label="订单号"></el-table-column>
+                    <el-table-column prop="product_name" label="农产品名称"></el-table-column>
+                    <el-table-column prop="quantity" label="数量" width="100"></el-table-column>
+                    <el-table-column prop="total" label="总价（元）" width="120"></el-table-column>
+                    <el-table-column prop="receiver" label="收货人"></el-table-column>
+                    <el-table-column prop="phone" label="手机号" width="120"></el-table-column>
+                    <el-table-column prop="status" label="状态" width="120">
+                        <template #default="scope">
+                            <el-tag v-if="scope.row.status === '待付款'" type="warning">{{ scope.row.status }}</el-tag>
+                            <el-tag v-if="scope.row.status === '待发货'" type="info">{{ scope.row.status }}</el-tag>
+                            <el-tag v-if="scope.row.status === '已发货'" type="primary">{{ scope.row.status }}</el-tag>
+                            <el-tag v-if="scope.row.status === '已签收'" type="success">{{ scope.row.status }}</el-tag>
+                            <el-tag v-if="scope.row.status === '已取消'" type="danger">{{ scope.row.status }}</el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="create_time" label="创建时间" width="180"></el-table-column>
+                    <el-table-column label="操作" width="220">
+                        <template #default="scope">
+                            <el-button size="small" type="primary" @click="editOrder(scope.row)">编辑</el-button>
+                            <el-button size="small" type="success" @click="updateOrderStatus(scope.row.id, '已发货')">发货</el-button>
+                            <el-button size="small" type="danger" @click="deleteOrder(scope.row.id)">删除</el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </div>
+
+            <!-- 物流追踪 -->
+            <div v-if="activeMenu === 'logistics'" class="card">
+                <div class="form-item">
+                    <label>订单号：</label>
+                    <input type="text" v-model="logisticsForm.order_no" placeholder="请输入要查询的订单号">
+                </div>
+                <button class="btn" @click="searchLogistics">查询物流</button>
+
+                <div v-if="logisticsData.length > 0" class="logistics-track">
+                    <h4>订单 {{ logisticsForm.order_no }} 物流轨迹</h4>
+                    <div class="track-item" v-for="(item, index) in logisticsData" :key="index">
+                        <div class="time">{{ item.time }}</div>
+                        <div class="content">{{ item.content }}</div>
+                    </div>
+                </div>
+                <div v-else class="empty">暂无物流信息，请输入订单号查询</div>
+            </div>
+
+            <!-- 用户管理 -->
+            <div v-if="activeMenu === 'user'" class="card" v-show="role === '超级管理员'">
+                <div class="search-bar">
+                    <input type="text" v-model="userSearch" placeholder="搜索用户名/姓名" @input="searchUser">
+                </div>
+
+                <!-- 用户添加表单 -->
+                <div class="form-item">
+                    <label>用户名：</label>
+                    <input type="text" v-model="userForm.username" placeholder="请输入用户名">
+                </div>
+                <div class="form-item">
+                    <label>密码：</label>
+                    <input type="password" v-model="userForm.password" placeholder="请输入密码">
+                </div>
+                <div class="form-item">
+                    <label>姓名：</label>
+                    <input type="text" v-model="userForm.name" placeholder="请输入真实姓名">
+                </div>
+                <div class="form-item">
+                    <label>手机号：</label>
+                    <input type="text" v-model="userForm.phone" placeholder="请输入手机号">
+                </div>
+                <div class="form-item">
+                    <label>角色：</label>
+                    <select v-model="userForm.role">
+                        <option value="超级管理员">超级管理员</option>
+                        <option value="普通用户">普通用户</option>
+                        <option value="物流管理员">物流管理员</option>
+                        <option value="财务管理员">财务管理员</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label>状态：</label>
+                    <select v-model="userForm.status">
+                        <option value="正常">正常</option>
+                        <option value="禁用">禁用</option>
+                    </select>
+                </div>
+                <button class="btn" @click="submitUser">创建用户</button>
+                <button class="btn btn-secondary" @click="resetUserForm">重置</button>
+
+                <!-- 用户列表 -->
+                <el-table :data="filteredUserList" border style="width: 100%; margin-top: 20px;">
+                    <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                    <el-table-column prop="username" label="用户名"></el-table-column>
+                    <el-table-column prop="name" label="姓名"></el-table-column>
+                    <el-table-column prop="phone" label="手机号" width="120"></el-table-column>
+                    <el-table-column prop="role" label="角色" width="120"></el-table-column>
+                    <el-table-column prop="status" label="状态" width="100">
+                        <template #default="scope">
+                            <el-tag v-if="scope.row.status === '正常'" type="success">{{ scope.row.status }}</el-tag>
+                            <el-tag v-if="scope.row.status === '禁用'" type="danger">{{ scope.row.status }}</el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="操作" width="200">
+                        <template #default="scope">
+                            <el-button size="small" type="primary" @click="editUser(scope.row)">编辑</el-button>
+                            <el-button size="small" type="warning" @click="toggleUserStatus(scope.row.id)">
+                                {{ scope.row.status === '正常' ? '禁用' : '启用' }}
+                            </el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </div>
+            <div v-else-if="activeMenu === 'user'" class="empty">
+                您没有权限访问用户管理模块，请联系超级管理员！
+            </div>
+
+            <!-- 数据统计 -->
+            <div v-if="activeMenu === 'stats'" class="card">
+                <div class="stats-container">
+                    <div class="stats-card">
+                        <div class="title">总销售额</div>
+                        <div class="num">¥{{ totalSales }}</div>
+                        <div class="title">元</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="title">热销农产品</div>
+                        <div class="num">{{ hotProduct }}</div>
+                        <div class="title">销量第一</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="title">订单完成率</div>
+                        <div class="num">{{ orderCompleteRate }}%</div>
+                        <div class="title">已签收/总订单</div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="title">用户活跃度</div>
+                        <div class="num">{{ userActiveRate }}%</div>
+                        <div class="title">近7天登录</div>
+                    </div>
+                </div>
+
+                <div class="chart-container" id="productChart"></div>
+                <div class="chart-container" id="orderChart" style="margin-top: 40px;"></div>
+            </div>
+
+            <!-- 系统设置 -->
+            <div v-if="activeMenu === 'system'" class="card" v-show="role === '超级管理员'">
+                <div class="form-item">
+                    <label>系统名称：</label>
+                    <input type="text" v-model="systemForm.name" placeholder="请输入系统名称">
+                </div>
+                <div class="form-item">
+                    <label>后端接口地址：</label>
+                    <input type="text" v-model="systemForm.apiUrl" placeholder="请输入后端接口地址">
+                </div>
+                <div class="form-item">
+                    <label>日志级别：</label>
+                    <select v-model="systemForm.logLevel">
+                        <option value="INFO">INFO</option>
+                        <option value="WARN">WARN</option>
+                        <option value="ERROR">ERROR</option>
+                        <option value="DEBUG">DEBUG</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label>自动备份：</label>
+                    <select v-model="systemForm.backup">
+                        <option value="开启">开启</option>
+                        <option value="关闭">关闭</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label>备份周期：</label>
+                    <select v-model="systemForm.backupCycle">
+                        <option value="每天">每天</option>
+                        <option value="每周">每周</option>
+                        <option value="每月">每月</option>
+                    </select>
+                </div>
+                <button class="btn" @click="submitSystem">保存设置</button>
+                <button class="btn btn-secondary" @click="backupDatabase">手动备份数据库</button>
+            </div>
+            <div v-else-if="activeMenu === 'system'" class="empty">
+                您没有权限访问系统设置模块，请联系超级管理员！
+            </div>
+
+            <!-- 操作日志 -->
+            <div v-if="activeMenu === 'log'" class="card" v-show="role === '超级管理员'">
+                <el-table :data="operationLog" border style="width: 100%;">
+                    <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                    <el-table-column prop="username" label="操作用户" width="120"></el-table-column>
+                    <el-table-column prop="operation" label="操作类型" width="120"></el-table-column>
+                    <el-table-column prop="content" label="操作内容"></el-table-column>
+                    <el-table-column prop="time" label="操作时间" width="180"></el-table-column>
+                    <el-table-column prop="ip" label="IP地址" width="120"></el-table-column>
+                </el-table>
+            </div>
+            <div v-else-if="activeMenu === 'log'" class="empty">
+                您没有权限访问操作日志模块，请联系超级管理员！
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp } = Vue;
+    const app = createApp({
+        data() {
+            return {
+                // 登录状态相关
+                isLogin: false,
+                loginTab: 'login',
+                loginForm: {
+                    username: '',
+                    password: '',
+                    role: '超级管理员'
+                },
+                registerForm: {
+                    username: '',
+                    password: '',
+                    confirmPwd: '',
+                    name: '',
+                    phone: '',
+                    role: '普通用户'
+                },
+
+                activeMenu: 'home',
+                pageTitle: '首页',
+                role: '超级管理员',
+                username: 'admin',
+                todayOrderCount: 8,
+                totalSales: 12580.50,
+                hotProduct: '红富士苹果',
+                orderCompleteRate: 85,
+                userActiveRate: 92,
+
+                // 搜索过滤
+                productSearch: '',
+                filteredProductList: [],
+                orderSearch: '',
+                orderStatusFilter: '',
+                filteredOrderList: [],
+                userSearch: '',
+                filteredUserList: [],
+
+                // 表单数据
+                productForm: {
+                    id: '',
+                    name: '',
+                    category: '果蔬类',
+                    origin: '',
+                    price: '',
+                    stock: '',
+                    status: '上架',
+                    remark: '',
+                    create_time: ''
+                },
+                orderForm: {
+                    id: '',
+                    order_no: '',
+                    product_id: '',
+                    product_name: '',
+                    quantity: '',
+                    price: '',
+                    total: '',
+                    receiver: '',
+                    phone: '',
+                    address: '',
+                    status: '待付款',
+                    create_time: ''
+                },
+                userForm: {
+                    id: '',
+                    username: '',
+                    password: '',
+                    name: '',
+                    phone: '',
+                    role: '普通用户',
+                    status: '正常'
+                },
+                logisticsForm: {
+                    order_no: ''
+                },
+                systemForm: {
+                    name: '农产品物流管理系统',
+                    apiUrl: 'http://127.0.0.1:8000/api',
+                    logLevel: 'INFO',
+                    backup: '开启',
+                    backupCycle: '每天'
+                },
+
+                // 列表数据
+                productList: [],
+                orderList: [],
+                userList: [],
+                logisticsData: [],
+                operationLog: []
+            }
+        },
+        mounted() {
+            // 恢复登录状态
+            const loginInfo = JSON.parse(localStorage.getItem('loginStatus'));
+            if (loginInfo && loginInfo.isLogin) {
+                this.isLogin = true;
+                this.username = loginInfo.username;
+                this.role = loginInfo.role;
+            }
+
+            // 初始化加载模拟数据
+            this.loadMockData();
+            // 初始化图表
+            this.initCharts();
+        },
+        methods: {
+            // 登录方法
+            handleLogin() {
+                if (!this.loginForm.username || !this.loginForm.password) {
+                    alert('请输入用户名和密码！');
+                    return;
+                }
+                // 验证用户
+                const user = this.userList.find(item =>
+                    item.username === this.loginForm.username &&
+                    item.password === this.loginForm.password &&
+                    item.role === this.loginForm.role &&
+                    item.status === '正常'
+                );
+                if (user) {
+                    this.isLogin = true;
+                    this.username = user.username;
+                    this.role = user.role;
+                    // 保存登录状态到本地存储
+                    localStorage.setItem('loginStatus', JSON.stringify({
+                        isLogin: true,
+                        username: user.username,
+                        role: user.role
+                    }));
+                    alert('登录成功！');
+                    this.addOperationLog(`用户 ${user.username} 登录系统`);
+                } else {
+                    alert('用户名/密码/角色错误，或账号已禁用！');
+                }
+            },
+
+            // 注册方法
+            handleRegister() {
+                // 表单验证
+                if (!this.registerForm.username || !this.registerForm.password || !this.registerForm.name || !this.registerForm.phone) {
+                    alert('请填写所有必填字段！');
+                    return;
+                }
+                if (this.registerForm.password !== this.registerForm.confirmPwd) {
+                    alert('两次输入的密码不一致！');
+                    return;
+                }
+                // 检查用户名是否已存在
+                const exists = this.userList.some(item => item.username === this.registerForm.username);
+                if (exists) {
+                    alert('用户名已存在！');
+                    return;
+                }
+                // 创建新用户
+                const newId = Math.max(...this.userList.map(item => item.id)) + 1;
+                this.userList.push({
+                    id: newId,
+                    username: this.registerForm.username,
+                    password: this.registerForm.password,
+                    name: this.registerForm.name,
+                    phone: this.registerForm.phone,
+                    role: this.registerForm.role,
+                    status: '正常'
+                });
+                this.filteredUserList = [...this.userList];
+                alert('注册成功！请登录');
+                this.loginTab = 'login';
+                // 清空注册表单
+                this.registerForm = {
+                    username: '',
+                    password: '',
+                    confirmPwd: '',
+                    name: '',
+                    phone: '',
+                    role: '普通用户'
+                };
+            },
+
+            // 退出登录
+            handleLogout() {
+                if (confirm('确定要退出登录吗？')) {
+                    this.isLogin = false;
+                    this.loginForm = { username: '', password: '', role: '超级管理员' };
+                    // 清除本地存储
+                    localStorage.removeItem('loginStatus');
+                    // 重置用户信息
+                    this.username = 'admin';
+                    this.role = '超级管理员';
+                    alert('已退出登录！');
+                }
+            },
+
+            // 加载模拟数据
+            loadMockData() {
+                // 农产品数据
+                this.productList = [
+                    {id: 1, name: '山东烟台红富士苹果', category: '果蔬类', origin: '山东烟台', price: 8.99, stock: 500, status: '上架', remark: '一级果，果径80mm以上', create_time: '2026-03-10 10:20:30'},
+                    {id: 2, name: '山东寿光黄瓜', category: '果蔬类', origin: '山东寿光', price: 3.5, stock: 1000, status: '上架', remark: '新鲜采摘，脆嫩爽口', create_time: '2026-03-10 10:25:15'},
+                    {id: 3, name: '东北五常大米', category: '粮油类', origin: '黑龙江五常', price: 5.8, stock: 2000, status: '上架', remark: '稻花香2号，一年一季', create_time: '2026-03-11 09:15:40'},
+                    {id: 4, name: '土鸡蛋', category: '禽蛋类', origin: '河南信阳', price: 1.2, stock: 5000, status: '上架', remark: '散养土鸡，无抗生素', create_time: '2026-03-11 09:30:25'},
+                    {id: 5, name: '青岛大虾', category: '水产类', origin: '山东青岛', price: 38, stock: 300, status: '缺货', remark: '鲜活速冻，规格20-30', create_time: '2026-03-12 14:20:10'},
+                    {id: 6, name: '新疆红枣', category: '干货类', origin: '新疆和田', price: 15.8, stock: 800, status: '上架', remark: '特级骏枣，肉厚核小', create_time: '2026-03-12 14:35:50'},
+                    {id: 7, name: '山茶油', category: '粮油类', origin: '江西宜春', price: 88, stock: 200, status: '下架', remark: '冷榨工艺，无添加', create_time: '2026-03-13 11:10:05'}
+                ];
+                this.filteredProductList = [...this.productList];
+
+                // 订单数据
+                this.orderList = [
+                    {id: 1, order_no: 'ORD20260319001', product_id: 1, product_name: '红富士苹果', quantity: 10, price: 8.99, total: 89.9, receiver: '张三', phone: '13800138000', address: '北京市朝阳区建国路88号', status: '待发货', create_time: '2026-03-19 08:30:20'},
+                    {id: 2, order_no: 'ORD20260319002', product_id: 2, product_name: '寿光黄瓜', quantity: 20, price: 3.5, total: 70, receiver: '李四', phone: '13900139000', address: '上海市浦东新区张江路100号', status: '已发货', create_time: '2026-03-19 09:15:45'},
+                    {id: 3, order_no: 'ORD20260319003', product_id: 3, product_name: '五常大米', quantity: 50, price: 5.8, total: 290, receiver: '王五', phone: '13700137000', address: '广州市天河区天河路385号', status: '已签收', create_time: '2026-03-19 10:20:15'},
+                    {id: 4, order_no: 'ORD20260319004', product_id: 4, product_name: '土鸡蛋', quantity: 100, price: 1.2, total: 120, receiver: '赵六', phone: '13600136000', address: '深圳市南山区科技园10栋', status: '待付款', create_time: '2026-03-19 11:05:30'},
+                    {id: 5, order_no: 'ORD20260319005', product_id: 6, product_name: '新疆红枣', quantity: 30, price: 15.8, total: 474, receiver: '钱七', phone: '13500135000', address: '杭州市西湖区西湖路58号', status: '已取消', create_time: '2026-03-19 14:25:10'},
+                    {id: 6, order_no: 'ORD20260318001', product_id: 1, product_name: '红富士苹果', quantity: 50, price: 8.99, total: 449.5, receiver: '孙八', phone: '13400134000', address: '成都市锦江区春熙路88号', status: '已签收', create_time: '2026-03-18 16:40:25'},
+                    {id: 7, order_no: 'ORD20260318002', product_id: 5, product_name: '青岛大虾', quantity: 10, price: 38, total: 380, receiver: '周九', phone: '13300133000', address: '武汉市洪山区光谷大道100号', status: '已发货', create_time: '2026-03-18 18:15:50'},
+                    {id: 8, order_no: 'ORD20260319006', product_id: 1, product_name: '红富士苹果', quantity: 20, price: 8.99, total: 179.8, receiver: '吴十', phone: '13200132000', address: '西安市雁塔区雁塔路66号', status: '待发货', create_time: '2026-03-19 15:30:45'}
+                ];
+                this.filteredOrderList = [...this.orderList];
+
+                // 用户数据
+                this.userList = [
+                    {id: 1, username: 'admin', password: '123456', name: '系统管理员', phone: '13800138000', role: '超级管理员', status: '正常'},
+                    {id: 2, username: 'logistics01', password: '123456', name: '物流操作员', phone: '13900139000', role: '物流管理员', status: '正常'},
+                    {id: 3, username: 'finance01', password: '123456', name: '财务管理员', phone: '13700137000', role: '财务管理员', status: '正常'},
+                    {id: 4, username: 'user01', password: '123456', name: '普通用户', phone: '13600136000', role: '普通用户', status: '正常'},
+                    {id: 5, username: 'user02', password: '123456', name: '测试用户', phone: '13500135000', role: '普通用户', status: '禁用'}
+                ];
+                this.filteredUserList = [...this.userList];
+
+                // 操作日志
+                this.operationLog = [
+                    {id: 1, username: 'admin', operation: '添加', content: '添加农产品：新疆红枣', time: '2026-03-12 14:35:50', ip: '127.0.0.1'},
+                    {id: 2, username: 'admin', operation: '编辑', content: '编辑农产品：青岛大虾（状态改为缺货）', time: '2026-03-13 10:20:15', ip: '127.0.0.1'},
+                    {id: 3, username: 'logistics01', operation: '发货', content: '订单 ORD20260319002 发货', time: '2026-03-19 09:20:30', ip: '192.168.1.100'},
+                    {id: 4, username: 'admin', operation: '禁用', content: '禁用用户 user02', time: '2026-03-19 11:45:20', ip: '127.0.0.1'},
+                    {id: 5, username: 'finance01', operation: '导出', content: '导出3月份订单数据', time: '2026-03-19 14:10:15', ip: '192.168.1.101'}
+                ];
+
+                // 物流模拟数据
+                this.logisticsData = [
+                    {time: '2026-03-19 09:20:30', content: '订单已发货，快递公司：顺丰速运，运单号：SF1234567890'},
+                    {time: '2026-03-19 10:35:45', content: '快递已揽收，正在前往上海分拣中心'},
+                    {time: '2026-03-19 14:20:10', content: '快递已到达上海分拣中心，正在分拣'},
+                    {time: '2026-03-19 16:45:30', content: '快递已发出，前往上海市浦东新区张江路网点'},
+                    {time: '2026-03-19 18:10:50', content: '快递已到达浦东新区张江路网点，待派送'}
+                ];
+            },
+
+            // 初始化图表
+            initCharts() {
+                // 首页图表
+                const homeChart = echarts.init(document.getElementById('homeChart'));
+                homeChart.setOption({
+                    title: { text: '近7天订单趋势' },
+                    tooltip: { trigger: 'axis' },
+                    legend: { data: ['订单数', '销售额'] },
+                    xAxis: {
+                        type: 'category',
+                        data: ['3/13', '3/14', '3/15', '3/16', '3/17', '3/18', '3/19']
+                    },
+                    yAxis: { type: 'value' },
+                    series: [
+                        { name: '订单数', type: 'bar', data: [5, 7, 6, 8, 9, 7, 8] },
+                        { name: '销售额', type: 'line', data: [1200, 1500, 1350, 1800, 2100, 1900, 2500] }
+                    ]
+                });
+
+                // 农产品销量图表
+                const productChart = echarts.init(document.getElementById('productChart'));
+                productChart.setOption({
+                    title: { text: '农产品销量统计' },
+                    tooltip: { trigger: 'item' },
+                    legend: { orient: 'vertical', left: 'left' },
+                    series: [
+                        {
+                            name: '销量',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            data: [
+                                { value: 80, name: '红富士苹果' },
+                                { value: 40, name: '寿光黄瓜' },
+                                { value: 60, name: '五常大米' },
+                                { value: 100, name: '土鸡蛋' },
+                                { value: 20, name: '青岛大虾' },
+                                { value: 30, name: '新疆红枣' },
+                                { value: 10, name: '山茶油' }
+                            ]
+                        }
+                    ]
+                });
+
+                // 订单状态图表
+                const orderChart = echarts.init(document.getElementById('orderChart'));
+                orderChart.setOption({
+                    title: { text: '订单状态分布' },
+                    tooltip: { trigger: 'item' },
+                    legend: { orient: 'horizontal', bottom: 'bottom' },
+                    series: [
+                        {
+                            name: '订单状态',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            data: [
+                                { value: 2, name: '待付款' },
+                                { value: 3, name: '待发货' },
+                                { value: 2, name: '已发货' },
+                                { value: 4, name: '已签收' },
+                                { value: 1, name: '已取消' }
+                            ],
+                            label: {
+                                formatter: '{b}: {c} ({d}%)'
+                            }
+                        }
+                    ]
+                });
+
+                // 窗口自适应
+                window.addEventListener('resize', () => {
+                    homeChart.resize();
+                    productChart.resize();
+                    orderChart.resize();
+                });
+            },
+
+            // 切换菜单
+            changeMenu(menu) {
+                this.activeMenu = menu;
+                switch(menu) {
+                    case 'home': this.pageTitle = '首页'; break;
+                    case 'product': this.pageTitle = '农产品管理'; break;
+                    case 'order': this.pageTitle = '订单管理'; break;
+                    case 'logistics': this.pageTitle = '物流追踪'; break;
+                    case 'user': this.pageTitle = '用户管理'; break;
+                    case 'stats': this.pageTitle = '数据统计'; break;
+                    case 'system': this.pageTitle = '系统设置'; break;
+                    case 'log': this.pageTitle = '操作日志'; break;
+                }
+                // 记录操作日志
+                this.addOperationLog(`切换到${this.pageTitle}`);
+            },
+
+            // 农产品搜索过滤
+            searchProduct() {
+                if (!this.productSearch) {
+                    this.filteredProductList = [...this.productList];
+                    return;
+                }
+                this.filteredProductList = this.productList.filter(item =>
+                    item.name.includes(this.productSearch) || item.origin.includes(this.productSearch)
+                );
+            },
+
+            // 订单搜索过滤
+            searchOrder() {
+                this.filterOrderByStatus();
+            },
+            filterOrderByStatus() {
+                let list = [...this.orderList];
+                // 关键词过滤
+                if (this.orderSearch) {
+                    list = list.filter(item =>
+                        item.order_no.includes(this.orderSearch) || item.receiver.includes(this.orderSearch)
+                    );
+                }
+                // 状态过滤
+                if (this.orderStatusFilter) {
+                    list = list.filter(item => item.status === this.orderStatusFilter);
+                }
+                this.filteredOrderList = list;
+            },
+
+            // 用户搜索过滤
+            searchUser() {
+                if (!this.userSearch) {
+                    this.filteredUserList = [...this.userList];
+                    return;
+                }
+                this.filteredUserList = this.userList.filter(item =>
+                    item.username.includes(this.userSearch) || item.name.includes(this.userSearch)
+                );
+            },
+
+            // 农产品操作
+            submitProduct() {
+                if (!this.productForm.name || !this.productForm.price || !this.productForm.stock) {
+                    alert('请填写必填字段！');
+                    return;
+                }
+                this.productForm.create_time = new Date().toLocaleString();
+                if (this.productForm.id) {
+                    // 编辑
+                    const index = this.productList.findIndex(item => item.id === this.productForm.id);
+                    if (index > -1) {
+                        this.productList[index] = {...this.productForm};
+                        this.filteredProductList = [...this.productList];
+                        alert('农产品编辑成功！');
+                        this.addOperationLog(`编辑农产品：${this.productForm.name}`);
+                    }
+                } else {
+                    // 添加
+                    const newId = Math.max(...this.productList.map(item => item.id)) + 1;
+                    this.productForm.id = newId;
+                    this.productList.push({...this.productForm});
+                    this.filteredProductList = [...this.productList];
+                    alert('农产品添加成功！');
+                    this.addOperationLog(`添加农产品：${this.productForm.name}`);
+                }
+                this.resetProductForm();
+            },
+            editProduct(row) {
+                this.productForm = {...row};
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.addOperationLog(`编辑农产品：${row.name}`);
+            },
+            deleteProduct(id) {
+                if (!confirm(`确定删除ID为 ${id} 的农产品吗？`)) return;
+                this.productList = this.productList.filter(item => item.id !== id);
+                this.filteredProductList = [...this.productList];
+                alert('农产品删除成功！');
+                this.addOperationLog(`删除农产品ID：${id}`);
+            },
+            resetProductForm() {
+                this.productForm = {
+                    id: '',
+                    name: '',
+                    category: '果蔬类',
+                    origin: '',
+                    price: '',
+                    stock: '',
+                    status: '上架',
+                    remark: '',
+                    create_time: ''
+                };
+            },
+            exportProductData() {
+                alert('农产品数据导出成功！已保存为product_data.xlsx');
+                this.addOperationLog('导出农产品数据');
+            },
+
+            // 订单操作
+            changeOrderProduct() {
+                const product = this.productList.find(item => item.id == this.orderForm.product_id);
+                if (product) {
+                    this.orderForm.product_name = product.name;
+                    this.orderForm.price = product.price;
+                    this.calcOrderTotal();
+                }
+            },
+            calcOrderTotal() {
+                if (this.orderForm.price && this.orderForm.quantity) {
+                    this.orderForm.total = (this.orderForm.price * this.orderForm.quantity).toFixed(2);
+                }
+            },
+            submitOrder() {
+                if (!this.orderForm.product_id || !this.orderForm.quantity || !this.orderForm.receiver || !this.orderForm.phone || !this.orderForm.address) {
+                    alert('请填写必填字段！');
+                    return;
+                }
+                // 生成订单号
+                const date = new Date();
+                const orderNo = `ORD${date.getFullYear()}${(date.getMonth()+1).toString().padStart(2,'0')}${date.getDate().toString().padStart(2,'0')}${Math.floor(Math.random()*1000).toString().padStart(3,'0')}`;
+                this.orderForm.order_no = orderNo;
+                this.orderForm.create_time = new Date().toLocaleString();
+
+                if (this.orderForm.id) {
+                    // 编辑
+                    const index = this.orderList.findIndex(item => item.id === this.orderForm.id);
+                    if (index > -1) {
+                        this.orderList[index] = {...this.orderForm};
+                        this.filteredOrderList = [...this.orderList];
+                        alert('订单编辑成功！');
+                        this.addOperationLog(`编辑订单：${this.orderForm.order_no}`);
+                    }
+                } else {
+                    // 添加
+                    const newId = Math.max(...this.orderList.map(item => item.id)) + 1;
+                    this.orderForm.id = newId;
+                    this.orderList.push({...this.orderForm});
+                    this.filteredOrderList = [...this.orderList];
+                    this.todayOrderCount += 1;
+                    alert('订单创建成功！');
+                    this.addOperationLog(`创建订单：${this.orderForm.order_no}`);
+                }
+                this.resetOrderForm();
+            },
+            editOrder(row) {
+                this.orderForm = {...row};
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.addOperationLog(`编辑订单：${row.order_no}`);
+            },
+            deleteOrder(id) {
+                if (!confirm(`确定删除ID为 ${id} 的订单吗？`)) return;
+                this.orderList = this.orderList.filter(item => item.id !== id);
+                this.filteredOrderList = [...this.orderList];
+                alert('订单删除成功！');
+                this.addOperationLog(`删除订单ID：${id}`);
+            },
+            updateOrderStatus(id, status) {
+                const index = this.orderList.findIndex(item => item.id === id);
+                if (index > -1) {
+                    this.orderList[index].status = status;
+                    this.filteredOrderList = [...this.orderList];
+                    alert(`订单 ${this.orderList[index].order_no} 已${status}！`);
+                    this.addOperationLog(`订单 ${this.orderList[index].order_no} 状态改为：${status}`);
+                }
+            },
+            resetOrderForm() {
+                this.orderForm = {
+                    id: '',
+                    order_no: '',
+                    product_id: '',
+                    product_name: '',
+                    quantity: '',
+                    price: '',
+                    total: '',
+                    receiver: '',
+                    phone: '',
+                    address: '',
+                    status: '待付款',
+                    create_time: ''
+                };
+            },
+            exportOrderData() {
+                alert('订单数据导出成功！已保存为order_data.xlsx');
+                this.addOperationLog('导出订单数据');
+            },
+
+            // 物流查询
+            searchLogistics() {
+                if (!this.logisticsForm.order_no) {
+                    alert('请输入订单号！');
+                    return;
+                }
+                const order = this.orderList.find(item => item.order_no === this.logisticsForm.order_no);
+                if (order) {
+                    // 模拟物流数据
+                    this.logisticsData = [
+                        {time: new Date(new Date().getTime() - 3600*1000*8).toLocaleString(), content: `订单 ${this.logisticsForm.order_no} 已创建，等待付款`},
+                        {time: new Date(new Date().getTime() - 3600*1000*6).toLocaleString(), content: '订单已付款，商家备货中'},
+                        {time: new Date(new Date().getTime() - 3600*1000*4).toLocaleString(), content: '订单已发货，快递公司：顺丰速运，运单号：SF'+Math.floor(Math.random()*10000000000)},
+                        {time: new Date(new Date().getTime() - 3600*1000*2).toLocaleString(), content: '快递已揽收，正在前往分拣中心'},
+                        {time: new Date().toLocaleString(), content: '快递已到达目的地分拣中心，待派送'}
+                    ];
+                    alert('物流信息查询成功！');
+                    this.addOperationLog(`查询物流：${this.logisticsForm.order_no}`);
+                } else {
+                    alert('订单号不存在！');
+                }
+            },
+
+            // 用户操作
+            submitUser() {
+                if (!this.userForm.username || !this.userForm.password || !this.userForm.name || !this.userForm.phone) {
+                    alert('请填写必填字段！');
+                    return;
+                }
+                if (this.userForm.id) {
+                    // 编辑
+                    const index = this.userList.findIndex(item => item.id === this.userForm.id);
+                    if (index > -1) {
+                        this.userList[index] = {...this.userForm};
+                        this.filteredUserList = [...this.userList];
+                        alert('用户编辑成功！');
+                        this.addOperationLog(`编辑用户：${this.userForm.username}`);
+                    }
+                } else {
+                    // 添加
+                    const newId = Math.max(...this.userList.map(item => item.id)) + 1;
+                    this.userForm.id = newId;
+                    this.userList.push({...this.userForm});
+                    this.filteredUserList = [...this.userList];
+                    alert('用户创建成功！');
+                    this.addOperationLog(`创建用户：${this.userForm.username}`);
+                }
+                this.resetUserForm();
+            },
+            editUser(row) {
+                this.userForm = {...row};
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.addOperationLog(`编辑用户：${row.username}`);
+            },
+            toggleUserStatus(id) {
+                const index = this.userList.findIndex(item => item.id === id);
+                if (index > -1) {
+                    const newStatus = this.userList[index].status === '正常' ? '禁用' : '正常';
+                    this.userList[index].status = newStatus;
+                    this.filteredUserList = [...this.userList];
+                    alert(`用户 ${this.userList[index].username} 已${newStatus}！`);
+                    this.addOperationLog(`${newStatus}用户：${this.userList[index].username}`);
+                }
+            },
+            resetUserForm() {
+                this.userForm = {
+                    id: '',
+                    username: '',
+                    password: '',
+                    name: '',
+                    phone: '',
+                    role: '普通用户',
+                    status: '正常'
+                };
+            },
+
+            // 系统设置
+            submitSystem() {
+                alert('系统设置保存成功！');
+                this.addOperationLog('修改系统设置');
+            },
+            backupDatabase() {
+                alert('数据库备份成功！备份文件：backup_'+new Date().getTime()+'.sql');
+                this.addOperationLog('手动备份数据库');
+            },
+
+            // 添加操作日志
+            addOperationLog(content) {
+                if (this.role !== '超级管理员') return;
+                const newId = this.operationLog.length > 0 ? Math.max(...this.operationLog.map(item => item.id)) + 1 : 1;
+                this.operationLog.unshift({
+                    id: newId,
+                    username: this.username,
+                    operation: '操作',
+                    content: content,
+                    time: new Date().toLocaleString(),
+                    ip: '127.0.0.1'
+                });
+            }
+        }
+    });
+    app.use(ElementPlus);
+    app.mount('#app');
+</script>
 </body>
 </html>

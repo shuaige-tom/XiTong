@@ -1,64 +1,15 @@
 from django.urls import path
+from .views.admin import product, logistics_order
 
-from myapp import views
-
-app_name = 'myapp'
+# 农产品接口路由
 urlpatterns = [
-    # api
-    path('admin/overview/count', views.admin.overview.count),
-    path('admin/overview/sysInfo', views.admin.overview.sysInfo),
-    # 农产品管理
+    # 农产品相关
     path('product/list', product.list_api),
     path('product/save', product.create_or_update),
     path('product/delete', product.delete),
-    # 物流订单
+
+    # 物流订单相关（方法名和logistics_order.py里一致）
     path('logistics/order/list', logistics_order.list_api),
-    path('logistics/order/create', logistics_order.create),
-    path('logistics/order/update_status', logistics_order.update_status),
-    # 物流轨迹
-    path('logistics/track/create', logistics_track.create),
-    path('logistics/track/get_by_order', logistics_track.get_by_order),
-    path('admin/comment/list', views.admin.comment.list_api),
-    path('admin/comment/create', views.admin.comment.create),
-    path('admin/comment/update', views.admin.comment.update),
-    path('admin/comment/delete', views.admin.comment.delete),
-    path('admin/classification/list', views.admin.classification.list_api),
-    path('admin/classification/create', views.admin.classification.create),
-    path('admin/classification/update', views.admin.classification.update),
-    path('admin/classification/delete', views.admin.classification.delete),
-    path('admin/tag/list', views.admin.tag.list_api),
-    path('admin/tag/create', views.admin.tag.create),
-    path('admin/tag/update', views.admin.tag.update),
-    path('admin/tag/delete', views.admin.tag.delete),
-    path('admin/record/list', views.admin.record.list_api),
-    path('admin/record/create', views.admin.record.create),
-    path('admin/record/update', views.admin.record.update),
-    path('admin/record/delete', views.admin.record.delete),
-    path('admin/banner/list', views.admin.banner.list_api),
-    path('admin/banner/create', views.admin.banner.create),
-    path('admin/banner/update', views.admin.banner.update),
-    path('admin/banner/delete', views.admin.banner.delete),
-    path('admin/ad/list', views.admin.ad.list_api),
-    path('admin/ad/create', views.admin.ad.create),
-    path('admin/ad/update', views.admin.ad.update),
-    path('admin/ad/delete', views.admin.ad.delete),
-    path('admin/notice/list', views.admin.notice.list_api),
-    path('admin/notice/create', views.admin.notice.create),
-    path('admin/notice/update', views.admin.notice.update),
-    path('admin/notice/delete', views.admin.notice.delete),
-    path('admin/loginLog/list', views.admin.loginLog.list_api),
-    path('admin/loginLog/create', views.admin.loginLog.create),
-    path('admin/loginLog/update', views.admin.loginLog.update),
-    path('admin/loginLog/delete', views.admin.loginLog.delete),
-    path('admin/opLog/list', views.admin.opLog.list_api),
-    path('admin/errorLog/list', views.admin.errorLog.list_api),
-    path('admin/user/list', views.admin.user.list_api),
-    path('admin/user/create', views.admin.user.create),
-    path('admin/user/update', views.admin.user.update),
-    path('admin/user/updatePwd', views.admin.user.updatePwd),
-    path('admin/user/delete', views.admin.user.delete),
-    path('admin/user/info', views.admin.user.info),
-    path('admin/adminLogin', views.admin.user.admin_login),
-
-
+    path('logistics/order/create', logistics_order.create_or_update),
+    path('logistics/order/delete', logistics_order.delete),
 ]

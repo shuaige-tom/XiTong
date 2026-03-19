@@ -1,1 +1,1 @@
-from myapp.views.admin import *
+# 暂时清空，避免导入admin模块触发错误

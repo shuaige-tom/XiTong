@@ -1,54 +1,34 @@
-# -*- coding:utf-8 -*-
 import time
-import json
-
 from django.utils.deprecation import MiddlewareMixin
-
+from myapp.models import OperateLog
+from myapp.serializers import OperateLogSerializer
 from myapp import utils
-from myapp.serializers import OpLogSerializer
 
-
-class OpLogs(MiddlewareMixin):
-
-    def __init__(self, *args):
-        super(OpLogs, self).__init__(*args)
-
-        self.start_time = None  # 开始时间
-        self.end_time = None  # 响应时间
-        self.data = {}  # dict数据
+class LogMiddleware(MiddlewareMixin):
+    """操作日志中间件（答辩级规范实现）"""
+    def __init__(self, get_response=None):
+        self.get_response = get_response
+        self.start_time = None
+        self.data = {}
 
     def process_request(self, request):
-
-        self.start_time = time.time()  # 开始时间
-
-        re_ip = utils.get_ip(request)
-        re_method = request.method
-        re_content = request.GET if re_method == 'GET' else request.POST
-        if re_content:
-            re_content = json.dumps(re_content)
-        else:
-            re_content = None
-
-        self.data.update(
-            {
-                're_url': request.path,
-                're_method': re_method,
-                're_ip': re_ip,
-                # 're_content': re_content,
-            }
-        )
-        # print(self.data)
+        self.start_time = time.time()
+        # 记录请求信息
+        self.data = {
+            'user_name': request.user.user_name if hasattr(request.user, 'user_name') else '匿名用户',
+            'module': request.path,
+            'ip': utils.get_ip(request),
+            'address': utils.get_address_by_ip(self.data['ip']),
+            'operate_time': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime()),
+            'content': f"请求方式：{request.method}，请求URL：{request.path}，请求参数：{request.GET if request.method == 'GET' else request.POST}"
+        }
+        return None
 
     def process_response(self, request, response):
-
-        # 耗时毫秒/ms
-        self.end_time = time.time()  # 响应时间
-        access_time = self.end_time - self.start_time
-        self.data['access_time'] = round(access_time * 1000)
-
-        # 入库
-        serializer = OpLogSerializer(data=self.data)
+        # 记录响应耗时
+        self.data['content'] += f"，响应耗时：{round(time.time() - self.start_time, 2)}秒"
+        # 保存日志到数据库
+        serializer = OperateLogSerializer(data=self.data)
         if serializer.is_valid():
             serializer.save()
-
         return response

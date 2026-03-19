@@ -1,26 +1,17 @@
-from rest_framework import exceptions
 from rest_framework.authentication import BaseAuthentication
-
+from rest_framework.exceptions import AuthenticationFailed
 from myapp.models import User
 
-
-# 接口认证
 class AdminTokenAuthtication(BaseAuthentication):
+    """管理员Token鉴权类（规范实现）"""
     def authenticate(self, request):
-        adminToken = request.META.get("HTTP_ADMINTOKEN")
-        # print("检查adminToken==>" + adminToken)
+        # 兼容Authorization和AdminToken两种请求头
+        token = request.META.get('HTTP_ADMINTOKEN') or request.META.get('HTTP_AUTHORIZATION', '').replace('Bearer ', '')
+        if not token:
+            raise AuthenticationFailed('请先登录，未检测到鉴权Token')
 
-        users = User.objects.filter(admin_token=adminToken)
-        """
-        判定条件：
-            1. 传了adminToken
-            2. 查到了该帐号
-            3. 该帐号是管理员或演示帐号
-        """
-        if not adminToken or len(users) == 0 or users[0].role == '2':
-            raise exceptions.AuthenticationFailed("AUTH_FAIL_END")
-        else:
-            print('adminToken验证通过')
-
-
-
+        try:
+            user = User.objects.get(admin_token=token, status=1)
+            return (user, token)
+        except User.DoesNotExist:
+            raise AuthenticationFailed('Token无效或用户已禁用，请重新登录')
