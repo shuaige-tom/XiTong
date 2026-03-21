@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>农产品物流管理系统（全功能版）</title>
+    <title>基于Web的农产品物流管理系统</title>
     <!-- 引入Element Plus -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
@@ -177,6 +177,7 @@
             margin-bottom: 15px;
             position: relative;
             padding-left: 20px;
+            align-items: center;
         }
         .track-item::before {
             content: '';
@@ -207,6 +208,10 @@
         }
         .track-item .content {
             font-weight: 500;
+            flex: 1;
+        }
+        .track-item .oper-btn {
+            margin-left: 10px;
         }
         /* 登录注册样式 */
         .login-container {
@@ -264,6 +269,24 @@
         .logout-btn:hover {
             background-color: #c82333;
         }
+        /* 物流轨迹操作按钮 */
+        .track-oper-btn {
+            padding: 4px 8px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        /* 客户专属订单创建表单样式 */
+        .customer-order-form {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+        .customer-order-form h4 {
+            margin-bottom: 15px;
+            color: #007acc;
+        }
     </style>
 </head>
 <body>
@@ -276,7 +299,7 @@
                 <div class="tab-item" :class="{active: loginTab === 'register'}" @click="loginTab = 'register'">注册</div>
             </div>
 
-            <!-- 登录表单 -->
+            <!-- 登录表单 - 角色改为管理员/物流员/客户 -->
             <div class="login-form" v-if="loginTab === 'login'">
                 <div class="form-item">
                     <label>用户名：</label>
@@ -289,16 +312,15 @@
                 <div class="form-item">
                     <label>角色：</label>
                     <select v-model="loginForm.role">
-                        <option value="超级管理员">超级管理员</option>
-                        <option value="物流管理员">物流管理员</option>
-                        <option value="财务管理员">财务管理员</option>
-                        <option value="普通用户">普通用户</option>
+                        <option value="管理员">管理员</option>
+                        <option value="物流员">物流员</option>
+                        <option value="客户">客户</option>
                     </select>
                 </div>
                 <button class="btn login-btn" @click="handleLogin">登录</button>
             </div>
 
-            <!-- 注册表单 -->
+            <!-- 注册表单 - 角色改为客户 -->
             <div class="login-form" v-if="loginTab === 'register'">
                 <div class="form-item">
                     <label>用户名：</label>
@@ -323,7 +345,7 @@
                 <div class="form-item">
                     <label>角色：</label>
                     <select v-model="registerForm.role">
-                        <option value="普通用户">普通用户</option>
+                        <option value="客户">客户</option>
                     </select>
                 </div>
                 <button class="btn login-btn" @click="handleRegister">注册</button>
@@ -333,13 +355,14 @@
 
     <!-- 原有系统主界面 -->
     <div class="container" v-if="isLogin">
-        <!-- 侧边栏 -->
+        <!-- 侧边栏：根据角色控制菜单显示 -->
         <div class="sidebar">
             <div class="logo">农产品物流管理系统</div>
             <div class="menu-item" :class="{active: activeMenu === 'home'}" @click="changeMenu('home')">
                 <span>🏠</span> 首页
             </div>
-            <div class="menu-item" :class="{active: activeMenu === 'product'}" @click="changeMenu('product')">
+            <!-- 农产品管理：仅管理员可见 -->
+            <div class="menu-item" :class="{active: activeMenu === 'product'}" @click="changeMenu('product')" v-show="role === '管理员'">
                 <span>🍎</span> 农产品管理
             </div>
             <div class="menu-item" :class="{active: activeMenu === 'order'}" @click="changeMenu('order')">
@@ -348,16 +371,19 @@
             <div class="menu-item" :class="{active: activeMenu === 'logistics'}" @click="changeMenu('logistics')">
                 <span>🚚</span> 物流追踪
             </div>
-            <div class="menu-item" :class="{active: activeMenu === 'user'}" @click="changeMenu('user')">
+            <!-- 用户管理：仅管理员可见 -->
+            <div class="menu-item" :class="{active: activeMenu === 'user'}" @click="changeMenu('user')" v-show="role === '管理员'">
                 <span>👤</span> 用户管理
             </div>
             <div class="menu-item" :class="{active: activeMenu === 'stats'}" @click="changeMenu('stats')">
                 <span>📊</span> 数据统计
             </div>
-            <div class="menu-item" :class="{active: activeMenu === 'system'}" @click="changeMenu('system')">
+            <!-- 系统设置：仅管理员可见 -->
+            <div class="menu-item" :class="{active: activeMenu === 'system'}" @click="changeMenu('system')" v-show="role === '管理员'">
                 <span>⚙️</span> 系统设置
             </div>
-            <div class="menu-item" :class="{active: activeMenu === 'log'}" @click="changeMenu('log')">
+            <!-- 操作日志：仅管理员可见 -->
+            <div class="menu-item" :class="{active: activeMenu === 'log'}" @click="changeMenu('log')" v-show="role === '管理员'">
                 <span>📝</span> 操作日志
             </div>
         </div>
@@ -367,33 +393,52 @@
             <div class="page-title">
                 <span>{{ pageTitle }}</span>
                 <span>
-                    <span v-if="role === '超级管理员'">当前角色：{{ role }} | 欢迎您，{{ username }}</span>
-                    <span v-else>当前角色：{{ role }} | 欢迎您，{{ username }}</span>
+                    <span>当前角色：{{ role }} | 欢迎您，{{ username }}</span>
                     <button class="logout-btn" @click="handleLogout">退出登录</button>
                 </span>
             </div>
 
-            <!-- 首页 -->
+            <!-- 首页：根据角色显示不同数据 -->
             <div v-if="activeMenu === 'home'" class="card">
                 <div class="stats-container">
-                    <div class="stats-card">
+                    <!-- 管理员可见：农产品总数 -->
+                    <div class="stats-card" v-show="role === '管理员'">
                         <div class="title">农产品总数</div>
                         <div class="num">{{ productList.length }}</div>
                         <div class="title">个品类</div>
                     </div>
+                    <!-- 所有人可见：订单总数（客户仅看自己的） -->
                     <div class="stats-card">
-                        <div class="title">订单总数</div>
-                        <div class="num">{{ orderList.length }}</div>
+                        <div class="title" v-if="role === '客户'">我的订单总数</div>
+                        <div class="title" v-else>订单总数</div>
+                        <div class="num" v-if="role === '客户'">{{ myOrderList.length }}</div>
+                        <div class="num" v-else>{{ orderList.length }}</div>
                         <div class="title">笔交易</div>
                     </div>
-                    <div class="stats-card">
+                    <!-- 管理员可见：用户总数 -->
+                    <div class="stats-card" v-show="role === '管理员'">
                         <div class="title">用户总数</div>
                         <div class="num">{{ userList.length }}</div>
                         <div class="title">位用户</div>
                     </div>
+                    <!-- 所有人可见：今日订单（客户仅看自己的） -->
                     <div class="stats-card">
-                        <div class="title">今日订单</div>
-                        <div class="num">{{ todayOrderCount }}</div>
+                        <div class="title" v-if="role === '客户'">我的今日订单</div>
+                        <div class="title" v-else>今日订单</div>
+                        <div class="num" v-if="role === '客户'">{{ myTodayOrderCount }}</div>
+                        <div class="num" v-else>{{ todayOrderCount }}</div>
+                        <div class="title">笔</div>
+                    </div>
+                    <!-- 物流员专属：待配送订单数 -->
+                    <div class="stats-card" v-show="role === '物流员'">
+                        <div class="title">待配送订单</div>
+                        <div class="num">{{ pendingDeliveryCount }}</div>
+                        <div class="title">笔</div>
+                    </div>
+                    <!-- 客户专属：我的待付款订单数 -->
+                    <div class="stats-card" v-show="role === '客户'">
+                        <div class="title">我的待付款订单</div>
+                        <div class="num">{{ myPendingPayCount }}</div>
                         <div class="title">笔</div>
                     </div>
                 </div>
@@ -401,8 +446,9 @@
                 <div class="chart-container" id="homeChart"></div>
 
                 <div style="margin-top: 20px;">
-                    <h4>最近订单</h4>
-                    <el-table :data="orderList.slice(0,5)" border style="width: 100%; margin-top: 10px;">
+                    <h4 v-if="role === '客户'">我的最近订单</h4>
+                    <h4 v-else>最近订单</h4>
+                    <el-table :data="role === '客户' ? myOrderList.slice(0,5) : orderList.slice(0,5)" border style="width: 100%; margin-top: 10px;">
                         <el-table-column prop="order_no" label="订单号"></el-table-column>
                         <el-table-column prop="product_name" label="农产品"></el-table-column>
                         <el-table-column prop="total" label="金额（元）" width="100"></el-table-column>
@@ -411,8 +457,8 @@
                 </div>
             </div>
 
-            <!-- 农产品管理 -->
-            <div v-if="activeMenu === 'product'" class="card">
+            <!-- 农产品管理：仅管理员可见 -->
+            <div v-if="activeMenu === 'product'" class="card" v-show="role === '管理员'">
                 <div class="search-bar">
                     <input type="text" v-model="productSearch" placeholder="搜索农产品名称/产地" @input="searchProduct">
                     <button class="btn" @click="resetProductForm">重置表单</button>
@@ -490,8 +536,11 @@
                     </el-table-column>
                 </el-table>
             </div>
+            <div v-else-if="activeMenu === 'product'" class="empty">
+                您没有权限访问农产品管理模块，请联系管理员！
+            </div>
 
-            <!-- 订单管理 -->
+            <!-- 订单管理：按角色控制操作权限 -->
             <div v-if="activeMenu === 'order'" class="card">
                 <div class="search-bar">
                     <input type="text" v-model="orderSearch" placeholder="搜索订单号/收货人" @input="searchOrder">
@@ -503,60 +552,104 @@
                         <option value="已签收">已签收</option>
                         <option value="已取消">已取消</option>
                     </select>
-                    <button class="btn btn-secondary" @click="exportOrderData">导出订单</button>
+                    <!-- 导出订单：仅管理员可见 -->
+                    <button class="btn btn-secondary" @click="exportOrderData" v-show="role === '管理员'">导出订单</button>
                 </div>
 
-                <!-- 订单添加表单 -->
-                <div class="form-item">
-                    <label>订单号：</label>
-                    <input type="text" v-model="orderForm.order_no" placeholder="自动生成，无需输入" readonly>
+                <!-- 管理员订单添加表单：仅管理员可见 -->
+                <div v-show="role === '管理员'">
+                    <div class="form-item">
+                        <label>订单号：</label>
+                        <input type="text" v-model="orderForm.order_no" placeholder="自动生成，无需输入" readonly>
+                    </div>
+                    <div class="form-item">
+                        <label>选择农产品：</label>
+                        <select v-model="orderForm.product_id" @change="changeOrderProduct">
+                            <option value="">请选择农产品</option>
+                            <option v-for="item in productList" :value="item.id" :key="item.id">{{ item.name }}</option>
+                        </select>
+                    </div>
+                    <div class="form-item">
+                        <label>数量：</label>
+                        <input type="number" v-model="orderForm.quantity" placeholder="请输入购买数量" @change="calcOrderTotal">
+                    </div>
+                    <div class="form-item">
+                        <label>单价：</label>
+                        <input type="number" v-model="orderForm.price" placeholder="自动填充" readonly>
+                    </div>
+                    <div class="form-item">
+                        <label>总价：</label>
+                        <input type="number" v-model="orderForm.total" placeholder="自动计算" readonly>
+                    </div>
+                    <div class="form-item">
+                        <label>收货人：</label>
+                        <input type="text" v-model="orderForm.receiver" placeholder="请输入收货人姓名">
+                    </div>
+                    <div class="form-item">
+                        <label>手机号：</label>
+                        <input type="text" v-model="orderForm.phone" placeholder="请输入收货人手机号">
+                    </div>
+                    <div class="form-item">
+                        <label>收货地址：</label>
+                        <textarea v-model="orderForm.address" placeholder="请输入详细收货地址"></textarea>
+                    </div>
+                    <div class="form-item">
+                        <label>订单状态：</label>
+                        <select v-model="orderForm.status">
+                            <option value="待付款">待付款</option>
+                            <option value="待发货">待发货</option>
+                            <option value="已发货">已发货</option>
+                            <option value="已签收">已签收</option>
+                            <option value="已取消">已取消</option>
+                        </select>
+                    </div>
+                    <button class="btn" @click="submitOrder">创建订单</button>
+                    <button class="btn btn-secondary" @click="resetOrderForm">重置</button>
                 </div>
-                <div class="form-item">
-                    <label>选择农产品：</label>
-                    <select v-model="orderForm.product_id" @change="changeOrderProduct">
-                        <option value="">请选择农产品</option>
-                        <option v-for="item in productList" :value="item.id" :key="item.id">{{ item.name }}</option>
-                    </select>
-                </div>
-                <div class="form-item">
-                    <label>数量：</label>
-                    <input type="number" v-model="orderForm.quantity" placeholder="请输入购买数量" @change="calcOrderTotal">
-                </div>
-                <div class="form-item">
-                    <label>单价：</label>
-                    <input type="number" v-model="orderForm.price" placeholder="自动填充" readonly>
-                </div>
-                <div class="form-item">
-                    <label>总价：</label>
-                    <input type="number" v-model="orderForm.total" placeholder="自动计算" readonly>
-                </div>
-                <div class="form-item">
-                    <label>收货人：</label>
-                    <input type="text" v-model="orderForm.receiver" placeholder="请输入收货人姓名">
-                </div>
-                <div class="form-item">
-                    <label>手机号：</label>
-                    <input type="text" v-model="orderForm.phone" placeholder="请输入收货人手机号">
-                </div>
-                <div class="form-item">
-                    <label>收货地址：</label>
-                    <textarea v-model="orderForm.address" placeholder="请输入详细收货地址"></textarea>
-                </div>
-                <div class="form-item">
-                    <label>订单状态：</label>
-                    <select v-model="orderForm.status">
-                        <option value="待付款">待付款</option>
-                        <option value="待发货">待发货</option>
-                        <option value="已发货">已发货</option>
-                        <option value="已签收">已签收</option>
-                        <option value="已取消">已取消</option>
-                    </select>
-                </div>
-                <button class="btn" @click="submitOrder">创建订单</button>
-                <button class="btn btn-secondary" @click="resetOrderForm">重置</button>
 
-                <!-- 订单列表 -->
-                <el-table :data="filteredOrderList" border style="width: 100%; margin-top: 20px;">
+                <!-- 客户专属订单创建表单 -->
+                <div v-show="role === '客户'" class="customer-order-form">
+                    <h4>创建我的订单</h4>
+                    <div class="form-item">
+                        <label>选择农产品：</label>
+                        <select v-model="customerOrderForm.product_id" @change="changeCustomerOrderProduct">
+                            <option value="">请选择农产品</option>
+                            <!-- 客户只能选上架的农产品 -->
+                            <option v-for="item in productList.filter(p => p.status === '上架')" :value="item.id" :key="item.id">
+                                {{ item.name }}（¥{{ item.price }}/单位）
+                            </option>
+                        </select>
+                    </div>
+                    <div class="form-item">
+                        <label>购买数量：</label>
+                        <input type="number" v-model="customerOrderForm.quantity" placeholder="请输入购买数量" @change="calcCustomerOrderTotal" min="1">
+                    </div>
+                    <div class="form-item">
+                        <label>单价：</label>
+                        <input type="number" v-model="customerOrderForm.price" placeholder="自动填充" readonly>
+                    </div>
+                    <div class="form-item">
+                        <label>总价：</label>
+                        <input type="number" v-model="customerOrderForm.total" placeholder="自动计算" readonly>
+                    </div>
+                    <div class="form-item">
+                        <label>收货人：</label>
+                        <input type="text" v-model="customerOrderForm.receiver" placeholder="请输入收货人姓名">
+                    </div>
+                    <div class="form-item">
+                        <label>手机号：</label>
+                        <input type="text" v-model="customerOrderForm.phone" placeholder="请输入收货人手机号">
+                    </div>
+                    <div class="form-item">
+                        <label>收货地址：</label>
+                        <textarea v-model="customerOrderForm.address" placeholder="请输入详细收货地址"></textarea>
+                    </div>
+                    <button class="btn" @click="submitCustomerOrder">提交订单</button>
+                    <button class="btn btn-secondary" @click="resetCustomerOrderForm">重置</button>
+                </div>
+
+                <!-- 订单列表（客户仅看自己的订单） -->
+                <el-table :data="role === '客户' ? filteredMyOrderList : filteredOrderList" border style="width: 100%; margin-top: 20px;">
                     <el-table-column prop="id" label="ID" width="80"></el-table-column>
                     <el-table-column prop="order_no" label="订单号"></el-table-column>
                     <el-table-column prop="product_name" label="农产品名称"></el-table-column>
@@ -574,17 +667,25 @@
                         </template>
                     </el-table-column>
                     <el-table-column prop="create_time" label="创建时间" width="180"></el-table-column>
-                    <el-table-column label="操作" width="220">
+                    <el-table-column label="操作" width="280">
                         <template #default="scope">
-                            <el-button size="small" type="primary" @click="editOrder(scope.row)">编辑</el-button>
-                            <el-button size="small" type="success" @click="updateOrderStatus(scope.row.id, '已发货')">发货</el-button>
-                            <el-button size="small" type="danger" @click="deleteOrder(scope.row.id)">删除</el-button>
+                            <!-- 编辑订单：仅管理员可见 -->
+                            <el-button size="small" type="primary" @click="editOrder(scope.row)" v-show="role === '管理员'">编辑</el-button>
+                            <!-- 发货操作：管理员/物流员可见 -->
+                            <el-button size="small" type="success" @click="updateOrderStatus(scope.row.id, '已发货')" v-show="role === '管理员' || role === '物流员'">发货</el-button>
+                            <!-- 签收操作：管理员/物流员可见 -->
+                            <el-button size="small" type="primary" @click="updateOrderStatus(scope.row.id, '已签收')" v-show="role === '管理员' || role === '物流员'">签收</el-button>
+                            <!-- 删除订单：仅管理员可见 -->
+                            <el-button size="small" type="danger" @click="deleteOrder(scope.row.id)" v-show="role === '管理员'">删除</el-button>
+                            <!-- 客户专属：取消自己的待付款订单 -->
+                            <el-button size="small" type="danger" @click="cancelMyOrder(scope.row.id)"
+                                       v-show="role === '客户' && scope.row.status === '待付款'">取消订单</el-button>
                         </template>
                     </el-table-column>
                 </el-table>
             </div>
 
-            <!-- 物流追踪 -->
+            <!-- 物流追踪（管理员/物流员可编辑，客户仅可查看） -->
             <div v-if="activeMenu === 'logistics'" class="card">
                 <div class="form-item">
                     <label>订单号：</label>
@@ -592,23 +693,36 @@
                 </div>
                 <button class="btn" @click="searchLogistics">查询物流</button>
 
+                <!-- 物流轨迹添加/编辑表单（管理员/物流员可见） -->
+                <div v-if="(role === '管理员' || role === '物流员') && logisticsData.length > 0" class="form-item" style="margin-top:20px;">
+                    <label>轨迹内容：</label>
+                    <input type="text" v-model="trackForm.content" placeholder="请输入物流轨迹内容（如：快递已揽收）">
+                    <button class="btn" style="margin-left:10px;" @click="addOrEditTrack">添加/保存轨迹</button>
+                </div>
+
+                <!-- 物流轨迹展示 -->
                 <div v-if="logisticsData.length > 0" class="logistics-track">
                     <h4>订单 {{ logisticsForm.order_no }} 物流轨迹</h4>
                     <div class="track-item" v-for="(item, index) in logisticsData" :key="index">
                         <div class="time">{{ item.time }}</div>
                         <div class="content">{{ item.content }}</div>
+                        <!-- 轨迹操作按钮（管理员/物流员可见） -->
+                        <div class="oper-btn" v-if="role === '管理员' || role === '物流员'">
+                            <el-button size="small" type="primary" class="track-oper-btn" @click="editTrack(index)">编辑</el-button>
+                            <el-button size="small" type="danger" class="track-oper-btn" @click="deleteTrack(index)">删除</el-button>
+                        </div>
                     </div>
                 </div>
                 <div v-else class="empty">暂无物流信息，请输入订单号查询</div>
             </div>
 
-            <!-- 用户管理 -->
-            <div v-if="activeMenu === 'user'" class="card" v-show="role === '超级管理员'">
+            <!-- 用户管理（仅管理员可见） -->
+            <div v-if="activeMenu === 'user'" class="card" v-show="role === '管理员'">
                 <div class="search-bar">
                     <input type="text" v-model="userSearch" placeholder="搜索用户名/姓名" @input="searchUser">
                 </div>
 
-                <!-- 用户添加表单 -->
+                <!-- 用户添加表单 - 角色改为管理员/物流员/客户 -->
                 <div class="form-item">
                     <label>用户名：</label>
                     <input type="text" v-model="userForm.username" placeholder="请输入用户名">
@@ -628,10 +742,9 @@
                 <div class="form-item">
                     <label>角色：</label>
                     <select v-model="userForm.role">
-                        <option value="超级管理员">超级管理员</option>
-                        <option value="普通用户">普通用户</option>
-                        <option value="物流管理员">物流管理员</option>
-                        <option value="财务管理员">财务管理员</option>
+                        <option value="管理员">管理员</option>
+                        <option value="物流员">物流员</option>
+                        <option value="客户">客户</option>
                     </select>
                 </div>
                 <div class="form-item">
@@ -668,40 +781,74 @@
                 </el-table>
             </div>
             <div v-else-if="activeMenu === 'user'" class="empty">
-                您没有权限访问用户管理模块，请联系超级管理员！
+                您没有权限访问用户管理模块，请联系管理员！
             </div>
 
-            <!-- 数据统计 -->
+            <!-- 数据统计：按角色显示不同数据 -->
             <div v-if="activeMenu === 'stats'" class="card">
                 <div class="stats-container">
-                    <div class="stats-card">
+                    <!-- 管理员可见：总销售额、热销农产品、订单完成率、用户活跃度 -->
+                    <div class="stats-card" v-show="role === '管理员'">
                         <div class="title">总销售额</div>
                         <div class="num">¥{{ totalSales }}</div>
                         <div class="title">元</div>
                     </div>
-                    <div class="stats-card">
+                    <div class="stats-card" v-show="role === '管理员'">
                         <div class="title">热销农产品</div>
                         <div class="num">{{ hotProduct }}</div>
                         <div class="title">销量第一</div>
                     </div>
+                    <!-- 所有人可见：订单完成率（客户仅看自己的） -->
                     <div class="stats-card">
-                        <div class="title">订单完成率</div>
-                        <div class="num">{{ orderCompleteRate }}%</div>
+                        <div class="title" v-if="role === '客户'">我的订单完成率</div>
+                        <div class="title" v-else>订单完成率</div>
+                        <div class="num" v-if="role === '客户'">{{ myOrderCompleteRate }}%</div>
+                        <div class="num" v-else>{{ orderCompleteRate }}%</div>
                         <div class="title">已签收/总订单</div>
                     </div>
-                    <div class="stats-card">
+                    <!-- 管理员可见：用户活跃度 -->
+                    <div class="stats-card" v-show="role === '管理员'">
                         <div class="title">用户活跃度</div>
                         <div class="num">{{ userActiveRate }}%</div>
                         <div class="title">近7天登录</div>
                     </div>
+                    <!-- 物流员专属：待配送/已签收订单数 -->
+                    <div class="stats-card" v-show="role === '物流员'">
+                        <div class="title">待配送订单</div>
+                        <div class="num">{{ pendingDeliveryCount }}</div>
+                        <div class="title">笔</div>
+                    </div>
+                    <div class="stats-card" v-show="role === '物流员'">
+                        <div class="title">今日已签收</div>
+                        <div class="num">{{ todaySignedCount }}</div>
+                        <div class="title">笔</div>
+                    </div>
+                    <!-- 客户专属：我的消费总额、我的待付款订单 -->
+                    <div class="stats-card" v-show="role === '客户'">
+                        <div class="title">我的消费总额</div>
+                        <div class="num">¥{{ myTotalConsume }}</div>
+                        <div class="title">元</div>
+                    </div>
+                    <div class="stats-card" v-show="role === '客户'">
+                        <div class="title">我的待付款订单</div>
+                        <div class="num">{{ myPendingPayCount }}</div>
+                        <div class="title">笔</div>
+                    </div>
                 </div>
 
-                <div class="chart-container" id="productChart"></div>
-                <div class="chart-container" id="orderChart" style="margin-top: 40px;"></div>
+                <!-- 图表：仅管理员可见 -->
+                <div class="chart-container" id="productChart" v-show="role === '管理员'"></div>
+                <div class="chart-container" id="orderChart" style="margin-top: 40px;" v-show="role === '管理员'"></div>
+
+                <!-- 物流员专属图表：配送完成率 -->
+                <div class="chart-container" id="deliveryChart" v-show="role === '物流员'"></div>
+
+                <!-- 客户专属图表：我的订单趋势 -->
+                <div class="chart-container" id="myOrderChart" v-show="role === '客户'"></div>
             </div>
 
-            <!-- 系统设置 -->
-            <div v-if="activeMenu === 'system'" class="card" v-show="role === '超级管理员'">
+            <!-- 系统设置（仅管理员可见） -->
+            <div v-if="activeMenu === 'system'" class="card" v-show="role === '管理员'">
                 <div class="form-item">
                     <label>系统名称：</label>
                     <input type="text" v-model="systemForm.name" placeholder="请输入系统名称">
@@ -738,11 +885,11 @@
                 <button class="btn btn-secondary" @click="backupDatabase">手动备份数据库</button>
             </div>
             <div v-else-if="activeMenu === 'system'" class="empty">
-                您没有权限访问系统设置模块，请联系超级管理员！
+                您没有权限访问系统设置模块，请联系管理员！
             </div>
 
-            <!-- 操作日志 -->
-            <div v-if="activeMenu === 'log'" class="card" v-show="role === '超级管理员'">
+            <!-- 操作日志（仅管理员可见） -->
+            <div v-if="activeMenu === 'log'" class="card" v-show="role === '管理员'">
                 <el-table :data="operationLog" border style="width: 100%;">
                     <el-table-column prop="id" label="ID" width="80"></el-table-column>
                     <el-table-column prop="username" label="操作用户" width="120"></el-table-column>
@@ -753,13 +900,23 @@
                 </el-table>
             </div>
             <div v-else-if="activeMenu === 'log'" class="empty">
-                您没有权限访问操作日志模块，请联系超级管理员！
+                您没有权限访问操作日志模块，请联系管理员！
             </div>
         </div>
     </div>
 </div>
 
 <script>
+    // ===== 1. 密码加密/验证函数 =====
+    function encryptPassword(pwd) {
+        const salt = 'logistics_sys_2026';
+        return btoa(salt + pwd + salt); // Base64加密（前端简易加密，生产环境建议后端加密）
+    }
+    function verifyPassword(inputPwd, encryptedPwd) {
+        const salt = 'logistics_sys_2026';
+        return btoa(salt + inputPwd + salt) === encryptedPwd;
+    }
+
     const { createApp } = Vue;
     const app = createApp({
         data() {
@@ -770,7 +927,7 @@
                 loginForm: {
                     username: '',
                     password: '',
-                    role: '超级管理员'
+                    role: '管理员' // 默认角色改为管理员
                 },
                 registerForm: {
                     username: '',
@@ -778,18 +935,21 @@
                     confirmPwd: '',
                     name: '',
                     phone: '',
-                    role: '普通用户'
+                    role: '客户' // 注册默认角色为客户
                 },
 
                 activeMenu: 'home',
                 pageTitle: '首页',
-                role: '超级管理员',
+                role: '管理员', // 默认角色改为管理员
                 username: 'admin',
                 todayOrderCount: 8,
                 totalSales: 12580.50,
                 hotProduct: '红富士苹果',
                 orderCompleteRate: 85,
                 userActiveRate: 92,
+                // 新增：物流员专属统计数据
+                pendingDeliveryCount: 3,
+                todaySignedCount: 5,
 
                 // 搜索过滤
                 productSearch: '',
@@ -826,17 +986,33 @@
                     status: '待付款',
                     create_time: ''
                 },
+                // 新增：客户专属订单表单
+                customerOrderForm: {
+                    product_id: '',
+                    product_name: '',
+                    quantity: '',
+                    price: '',
+                    total: '',
+                    receiver: '',
+                    phone: '',
+                    address: ''
+                },
                 userForm: {
                     id: '',
                     username: '',
                     password: '',
                     name: '',
                     phone: '',
-                    role: '普通用户',
+                    role: '客户', // 默认角色改为客户
                     status: '正常'
                 },
                 logisticsForm: {
                     order_no: ''
+                },
+                // 新增：物流轨迹表单
+                trackForm: {
+                    content: '',
+                    editIndex: -1 // -1表示新增，>=0表示编辑对应索引
                 },
                 systemForm: {
                     name: '农产品物流管理系统',
@@ -854,6 +1030,56 @@
                 operationLog: []
             }
         },
+        computed: {
+            // 计算属性：客户的所有订单（关联用户名）
+            myOrderList() {
+                if (this.role !== '客户') return [];
+                // 模拟订单关联用户（实际项目中订单表应存储下单用户ID）
+                // 这里简化处理：user01的订单是ORD20260319003、ORD20260319004；其他用户对应不同订单
+                const userOrderMap = {
+                    'user01': ['ORD20260319003', 'ORD20260319004'],
+                    'user02': ['ORD20260319005'],
+                    'admin': ['ORD20260319001', 'ORD20260319002'],
+                    'logistics01': ['ORD20260318001', 'ORD20260318002', 'ORD20260319006']
+                };
+                const myOrderNos = userOrderMap[this.username] || [];
+                return this.orderList.filter(item => myOrderNos.includes(item.order_no));
+            },
+            // 计算属性：客户的今日订单数
+            myTodayOrderCount() {
+                const today = new Date().toLocaleDateString().replace(/\//g, '-');
+                return this.myOrderList.filter(item => item.create_time.includes(today)).length;
+            },
+            // 计算属性：客户的待付款订单数
+            myPendingPayCount() {
+                return this.myOrderList.filter(item => item.status === '待付款').length;
+            },
+            // 计算属性：客户的订单完成率
+            myOrderCompleteRate() {
+                if (this.myOrderList.length === 0) return 0;
+                const signedCount = this.myOrderList.filter(item => item.status === '已签收').length;
+                return Math.round((signedCount / this.myOrderList.length) * 100);
+            },
+            // 计算属性：客户的消费总额
+            myTotalConsume() {
+                return this.myOrderList.reduce((sum, item) => sum + Number(item.total), 0).toFixed(2);
+            },
+            // 计算属性：客户的过滤后订单列表
+            filteredMyOrderList() {
+                let list = [...this.myOrderList];
+                // 关键词过滤
+                if (this.orderSearch) {
+                    list = list.filter(item =>
+                        item.order_no.includes(this.orderSearch) || item.receiver.includes(this.orderSearch)
+                    );
+                }
+                // 状态过滤
+                if (this.orderStatusFilter) {
+                    list = list.filter(item => item.status === this.orderStatusFilter);
+                }
+                return list;
+            }
+        },
         mounted() {
             // 恢复登录状态
             const loginInfo = JSON.parse(localStorage.getItem('loginStatus'));
@@ -863,22 +1089,22 @@
                 this.role = loginInfo.role;
             }
 
-            // 初始化加载模拟数据
+            // 初始化加载模拟数据（密码已加密）
             this.loadMockData();
             // 初始化图表
             this.initCharts();
         },
         methods: {
-            // 登录方法
+            // ===== 2. 改造登录方法（验证加密密码）=====
             handleLogin() {
                 if (!this.loginForm.username || !this.loginForm.password) {
                     alert('请输入用户名和密码！');
                     return;
                 }
-                // 验证用户
+                // 验证用户（匹配加密后的密码）
                 const user = this.userList.find(item =>
                     item.username === this.loginForm.username &&
-                    item.password === this.loginForm.password &&
+                    verifyPassword(this.loginForm.password, item.password) && // 验证加密密码
                     item.role === this.loginForm.role &&
                     item.status === '正常'
                 );
@@ -886,6 +1112,8 @@
                     this.isLogin = true;
                     this.username = user.username;
                     this.role = user.role;
+                    // 计算物流员专属数据
+                    this.calcLogisticsStats();
                     // 保存登录状态到本地存储
                     localStorage.setItem('loginStatus', JSON.stringify({
                         isLogin: true,
@@ -894,12 +1122,26 @@
                     }));
                     alert('登录成功！');
                     this.addOperationLog(`用户 ${user.username} 登录系统`);
+                    // 重新初始化图表（适配客户角色）
+                    this.initCharts();
                 } else {
                     alert('用户名/密码/角色错误，或账号已禁用！');
                 }
             },
 
-            // 注册方法
+            // 计算物流员专属统计数据
+            calcLogisticsStats() {
+                // 待配送订单数（待发货+已发货）
+                this.pendingDeliveryCount = this.orderList.filter(item =>
+                    item.status === '待发货' || item.status === '已发货'
+                ).length;
+                // 今日已签收订单数
+                this.todaySignedCount = this.orderList.filter(item =>
+                    item.status === '已签收' && item.create_time.includes(new Date().toLocaleDateString().replace(/\//g, '-'))
+                ).length;
+            },
+
+            // ===== 3. 改造注册方法（加密存储密码）=====
             handleRegister() {
                 // 表单验证
                 if (!this.registerForm.username || !this.registerForm.password || !this.registerForm.name || !this.registerForm.phone) {
@@ -916,12 +1158,12 @@
                     alert('用户名已存在！');
                     return;
                 }
-                // 创建新用户
+                // 创建新用户（密码加密存储）
                 const newId = Math.max(...this.userList.map(item => item.id)) + 1;
                 this.userList.push({
                     id: newId,
                     username: this.registerForm.username,
-                    password: this.registerForm.password,
+                    password: encryptPassword(this.registerForm.password), // 密码加密
                     name: this.registerForm.name,
                     phone: this.registerForm.phone,
                     role: this.registerForm.role,
@@ -937,7 +1179,7 @@
                     confirmPwd: '',
                     name: '',
                     phone: '',
-                    role: '普通用户'
+                    role: '客户'
                 };
             },
 
@@ -945,17 +1187,17 @@
             handleLogout() {
                 if (confirm('确定要退出登录吗？')) {
                     this.isLogin = false;
-                    this.loginForm = { username: '', password: '', role: '超级管理员' };
+                    this.loginForm = { username: '', password: '', role: '管理员' };
                     // 清除本地存储
                     localStorage.removeItem('loginStatus');
                     // 重置用户信息
                     this.username = 'admin';
-                    this.role = '超级管理员';
+                    this.role = '管理员';
                     alert('已退出登录！');
                 }
             },
 
-            // 加载模拟数据
+            // ===== 4. 改造模拟数据（角色改为管理员/物流员/客户）=====
             loadMockData() {
                 // 农产品数据
                 this.productList = [
@@ -982,13 +1224,12 @@
                 ];
                 this.filteredOrderList = [...this.orderList];
 
-                // 用户数据
+                // 用户数据（角色改为管理员/物流员/客户，密码已加密：123456）
                 this.userList = [
-                    {id: 1, username: 'admin', password: '123456', name: '系统管理员', phone: '13800138000', role: '超级管理员', status: '正常'},
-                    {id: 2, username: 'logistics01', password: '123456', name: '物流操作员', phone: '13900139000', role: '物流管理员', status: '正常'},
-                    {id: 3, username: 'finance01', password: '123456', name: '财务管理员', phone: '13700137000', role: '财务管理员', status: '正常'},
-                    {id: 4, username: 'user01', password: '123456', name: '普通用户', phone: '13600136000', role: '普通用户', status: '正常'},
-                    {id: 5, username: 'user02', password: '123456', name: '测试用户', phone: '13500135000', role: '普通用户', status: '禁用'}
+                    {id: 1, username: 'admin', password: encryptPassword('123456'), name: '系统管理员', phone: '13800138000', role: '管理员', status: '正常'},
+                    {id: 2, username: 'logistics01', password: encryptPassword('123456'), name: '物流操作员', phone: '13900139000', role: '物流员', status: '正常'},
+                    {id: 3, username: 'user01', password: encryptPassword('123456'), name: '普通客户', phone: '13700137000', role: '客户', status: '正常'},
+                    {id: 4, username: 'user02', password: encryptPassword('123456'), name: '测试客户', phone: '13600136000', role: '客户', status: '禁用'}
                 ];
                 this.filteredUserList = [...this.userList];
 
@@ -998,7 +1239,7 @@
                     {id: 2, username: 'admin', operation: '编辑', content: '编辑农产品：青岛大虾（状态改为缺货）', time: '2026-03-13 10:20:15', ip: '127.0.0.1'},
                     {id: 3, username: 'logistics01', operation: '发货', content: '订单 ORD20260319002 发货', time: '2026-03-19 09:20:30', ip: '192.168.1.100'},
                     {id: 4, username: 'admin', operation: '禁用', content: '禁用用户 user02', time: '2026-03-19 11:45:20', ip: '127.0.0.1'},
-                    {id: 5, username: 'finance01', operation: '导出', content: '导出3月份订单数据', time: '2026-03-19 14:10:15', ip: '192.168.1.101'}
+                    {id: 5, username: 'admin', operation: '导出', content: '导出3月份订单数据', time: '2026-03-19 14:10:15', ip: '192.168.1.101'}
                 ];
 
                 // 物流模拟数据
@@ -1011,7 +1252,7 @@
                 ];
             },
 
-            // 初始化图表
+            // 初始化图表（新增客户专属图表）
             initCharts() {
                 // 首页图表
                 const homeChart = echarts.init(document.getElementById('homeChart'));
@@ -1030,7 +1271,7 @@
                     ]
                 });
 
-                // 农产品销量图表
+                // 农产品销量图表（仅管理员）
                 const productChart = echarts.init(document.getElementById('productChart'));
                 productChart.setOption({
                     title: { text: '农产品销量统计' },
@@ -1054,7 +1295,7 @@
                     ]
                 });
 
-                // 订单状态图表
+                // 订单状态图表（仅管理员）
                 const orderChart = echarts.init(document.getElementById('orderChart'));
                 orderChart.setOption({
                     title: { text: '订单状态分布' },
@@ -1079,11 +1320,50 @@
                     ]
                 });
 
+                // 物流员专属：配送完成率图表
+                const deliveryChart = echarts.init(document.getElementById('deliveryChart'));
+                deliveryChart.setOption({
+                    title: { text: '物流配送完成率' },
+                    tooltip: { trigger: 'axis' },
+                    legend: { data: ['待配送', '已完成'] },
+                    xAxis: {
+                        type: 'category',
+                        data: ['3/13', '3/14', '3/15', '3/16', '3/17', '3/18', '3/19']
+                    },
+                    yAxis: { type: 'value' },
+                    series: [
+                        { name: '待配送', type: 'bar', data: [5, 4, 6, 3, 2, 4, 3] },
+                        { name: '已完成', type: 'bar', data: [8, 9, 7, 10, 11, 8, 5] }
+                    ]
+                });
+
+                // 客户专属：我的订单趋势图表
+                const myOrderChart = echarts.init(document.getElementById('myOrderChart'));
+                myOrderChart.setOption({
+                    title: { text: '我的订单趋势' },
+                    tooltip: { trigger: 'axis' },
+                    legend: { data: ['订单数', '消费金额'] },
+                    xAxis: {
+                        type: 'category',
+                        data: ['3/13', '3/14', '3/15', '3/16', '3/17', '3/18', '3/19']
+                    },
+                    yAxis: [
+                        { type: 'value', name: '订单数', position: 'left' },
+                        { type: 'value', name: '金额(元)', position: 'right' }
+                    ],
+                    series: [
+                        { name: '订单数', type: 'bar', yAxisIndex: 0, data: [1, 0, 2, 1, 0, 1, 2] },
+                        { name: '消费金额', type: 'line', yAxisIndex: 1, data: [120, 0, 350, 180, 0, 449.5, 410] }
+                    ]
+                });
+
                 // 窗口自适应
                 window.addEventListener('resize', () => {
                     homeChart.resize();
                     productChart.resize();
                     orderChart.resize();
+                    deliveryChart.resize();
+                    myOrderChart.resize();
                 });
             },
 
@@ -1100,7 +1380,7 @@
                     case 'system': this.pageTitle = '系统设置'; break;
                     case 'log': this.pageTitle = '操作日志'; break;
                 }
-                // 记录操作日志
+                // 记录操作日志（仅管理员）
                 this.addOperationLog(`切换到${this.pageTitle}`);
             },
 
@@ -1243,6 +1523,8 @@
                     this.orderList.push({...this.orderForm});
                     this.filteredOrderList = [...this.orderList];
                     this.todayOrderCount += 1;
+                    // 更新物流员统计数据
+                    this.calcLogisticsStats();
                     alert('订单创建成功！');
                     this.addOperationLog(`创建订单：${this.orderForm.order_no}`);
                 }
@@ -1257,6 +1539,8 @@
                 if (!confirm(`确定删除ID为 ${id} 的订单吗？`)) return;
                 this.orderList = this.orderList.filter(item => item.id !== id);
                 this.filteredOrderList = [...this.orderList];
+                // 更新物流员统计数据
+                this.calcLogisticsStats();
                 alert('订单删除成功！');
                 this.addOperationLog(`删除订单ID：${id}`);
             },
@@ -1265,6 +1549,8 @@
                 if (index > -1) {
                     this.orderList[index].status = status;
                     this.filteredOrderList = [...this.orderList];
+                    // 更新物流员统计数据
+                    this.calcLogisticsStats();
                     alert(`订单 ${this.orderList[index].order_no} 已${status}！`);
                     this.addOperationLog(`订单 ${this.orderList[index].order_no} 状态改为：${status}`);
                 }
@@ -1290,11 +1576,88 @@
                 this.addOperationLog('导出订单数据');
             },
 
-            // 物流查询
+            // ===== 客户专属订单操作 =====
+            // 客户选择农产品后自动填充信息
+            changeCustomerOrderProduct() {
+                const product = this.productList.find(item => item.id == this.customerOrderForm.product_id);
+                if (product) {
+                    this.customerOrderForm.product_name = product.name;
+                    this.customerOrderForm.price = product.price;
+                    this.calcCustomerOrderTotal();
+                }
+            },
+            // 客户计算订单总价
+            calcCustomerOrderTotal() {
+                if (this.customerOrderForm.price && this.customerOrderForm.quantity) {
+                    this.customerOrderForm.total = (this.customerOrderForm.price * this.customerOrderForm.quantity).toFixed(2);
+                }
+            },
+            // 客户提交订单
+            submitCustomerOrder() {
+                if (!this.customerOrderForm.product_id || !this.customerOrderForm.quantity || !this.customerOrderForm.receiver || !this.customerOrderForm.phone || !this.customerOrderForm.address) {
+                    alert('请填写所有必填字段！');
+                    return;
+                }
+                // 生成订单号
+                const date = new Date();
+                const orderNo = `ORD${date.getFullYear()}${(date.getMonth()+1).toString().padStart(2,'0')}${date.getDate().toString().padStart(2,'0')}${Math.floor(Math.random()*1000).toString().padStart(3,'0')}`;
+                // 创建新订单
+                const newId = Math.max(...this.orderList.map(item => item.id)) + 1;
+                const newOrder = {
+                    id: newId,
+                    order_no: orderNo,
+                    product_id: this.customerOrderForm.product_id,
+                    product_name: this.customerOrderForm.product_name,
+                    quantity: this.customerOrderForm.quantity,
+                    price: this.customerOrderForm.price,
+                    total: this.customerOrderForm.total,
+                    receiver: this.customerOrderForm.receiver,
+                    phone: this.customerOrderForm.phone,
+                    address: this.customerOrderForm.address,
+                    status: '待付款',
+                    create_time: new Date().toLocaleString()
+                };
+                this.orderList.push(newOrder);
+                this.filteredOrderList = [...this.orderList];
+                alert(`订单创建成功！您的订单号是：${orderNo}`);
+                this.resetCustomerOrderForm();
+            },
+            // 客户重置订单表单
+            resetCustomerOrderForm() {
+                this.customerOrderForm = {
+                    product_id: '',
+                    product_name: '',
+                    quantity: '',
+                    price: '',
+                    total: '',
+                    receiver: '',
+                    phone: '',
+                    address: ''
+                };
+            },
+            // 客户取消自己的待付款订单
+            cancelMyOrder(id) {
+                if (!confirm('确定要取消这个待付款订单吗？')) return;
+                const index = this.orderList.findIndex(item => item.id === id);
+                if (index > -1) {
+                    this.orderList[index].status = '已取消';
+                    alert(`订单 ${this.orderList[index].order_no} 已取消！`);
+                }
+            },
+
+            // ===== 5. 改造物流查询 + 新增轨迹编辑/删除 =====
             searchLogistics() {
                 if (!this.logisticsForm.order_no) {
                     alert('请输入订单号！');
                     return;
+                }
+                // 客户只能查询自己的订单物流
+                if (this.role === '客户') {
+                    const isMyOrder = this.myOrderList.some(item => item.order_no === this.logisticsForm.order_no);
+                    if (!isMyOrder) {
+                        alert('您只能查询自己的订单物流信息！');
+                        return;
+                    }
                 }
                 const order = this.orderList.find(item => item.order_no === this.logisticsForm.order_no);
                 if (order) {
@@ -1306,24 +1669,68 @@
                         {time: new Date(new Date().getTime() - 3600*1000*2).toLocaleString(), content: '快递已揽收，正在前往分拣中心'},
                         {time: new Date().toLocaleString(), content: '快递已到达目的地分拣中心，待派送'}
                     ];
+                    // 重置轨迹表单
+                    this.trackForm = { content: '', editIndex: -1 };
                     alert('物流信息查询成功！');
                     this.addOperationLog(`查询物流：${this.logisticsForm.order_no}`);
                 } else {
                     alert('订单号不存在！');
                 }
             },
+            // 编辑轨迹
+            editTrack(index) {
+                this.trackForm.content = this.logisticsData[index].content;
+                this.trackForm.editIndex = index;
+            },
+            // 删除轨迹
+            deleteTrack(index) {
+                if (confirm('确定删除这条物流轨迹吗？')) {
+                    this.logisticsData.splice(index, 1);
+                    this.addOperationLog(`删除订单${this.logisticsForm.order_no}的物流轨迹`);
+                    alert('轨迹删除成功！');
+                }
+            },
+            // 添加/编辑轨迹
+            addOrEditTrack() {
+                if (!this.trackForm.content.trim()) {
+                    alert('请输入物流轨迹内容！');
+                    return;
+                }
+                const trackItem = {
+                    time: new Date().toLocaleString(),
+                    content: this.trackForm.content.trim()
+                };
+                if (this.trackForm.editIndex >= 0) {
+                    // 编辑现有轨迹
+                    this.logisticsData[this.trackForm.editIndex] = trackItem;
+                    this.addOperationLog(`编辑订单${this.logisticsForm.order_no}的物流轨迹`);
+                    alert('轨迹编辑成功！');
+                } else {
+                    // 新增轨迹（插入到最后）
+                    this.logisticsData.push(trackItem);
+                    this.addOperationLog(`新增订单${this.logisticsForm.order_no}的物流轨迹`);
+                    alert('轨迹添加成功！');
+                }
+                // 重置表单
+                this.trackForm = { content: '', editIndex: -1 };
+            },
 
-            // 用户操作
+            // 用户操作（新增用户时密码加密）
             submitUser() {
                 if (!this.userForm.username || !this.userForm.password || !this.userForm.name || !this.userForm.phone) {
                     alert('请填写必填字段！');
                     return;
                 }
+                // 密码加密存储
+                const userData = {
+                    ...this.userForm,
+                    password: encryptPassword(this.userForm.password)
+                };
                 if (this.userForm.id) {
                     // 编辑
                     const index = this.userList.findIndex(item => item.id === this.userForm.id);
                     if (index > -1) {
-                        this.userList[index] = {...this.userForm};
+                        this.userList[index] = userData;
                         this.filteredUserList = [...this.userList];
                         alert('用户编辑成功！');
                         this.addOperationLog(`编辑用户：${this.userForm.username}`);
@@ -1331,8 +1738,8 @@
                 } else {
                     // 添加
                     const newId = Math.max(...this.userList.map(item => item.id)) + 1;
-                    this.userForm.id = newId;
-                    this.userList.push({...this.userForm});
+                    userData.id = newId;
+                    this.userList.push(userData);
                     this.filteredUserList = [...this.userList];
                     alert('用户创建成功！');
                     this.addOperationLog(`创建用户：${this.userForm.username}`);
@@ -1340,7 +1747,11 @@
                 this.resetUserForm();
             },
             editUser(row) {
-                this.userForm = {...row};
+                // 编辑时密码框清空（不显示加密后的密码）
+                this.userForm = {
+                    ...row,
+                    password: ''
+                };
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 this.addOperationLog(`编辑用户：${row.username}`);
             },
@@ -1361,7 +1772,7 @@
                     password: '',
                     name: '',
                     phone: '',
-                    role: '普通用户',
+                    role: '客户',
                     status: '正常'
                 };
             },
@@ -1376,9 +1787,9 @@
                 this.addOperationLog('手动备份数据库');
             },
 
-            // 添加操作日志
+            // 添加操作日志（仅管理员可记录）
             addOperationLog(content) {
-                if (this.role !== '超级管理员') return;
+                if (this.role !== '管理员') return;
                 const newId = this.operationLog.length > 0 ? Math.max(...this.operationLog.map(item => item.id)) + 1 : 1;
                 this.operationLog.unshift({
                     id: newId,
